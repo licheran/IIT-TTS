@@ -172,7 +172,7 @@ Pin exact versions in `backend/pyproject.toml` and `web/package.json` during Pha
    - The original placements verify with 0 violations.
    - The unpinned solve is feasible within NFR-1.
 8. Property tests: random small datasets solve and verify.
-9. `scale`-marked tests run nightly, not on every push.
+9. `scale`-marked tests run when a `test/` branch is pushed or the CI workflow is started by hand, not on every push. Run them after changing the solver.
 
 ## 9. Security and operations (v1)
 
