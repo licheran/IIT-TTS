@@ -39,3 +39,6 @@ timetabler-foundation.zip
 *.db
 *.db-wal
 *.db-shm
+
+# Claude Code settings for one machine
+.claude/settings.local.json

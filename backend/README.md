@@ -56,7 +56,7 @@ Allowed imports between packages are listed in [`CLAUDE.md`](CLAUDE.md) and enfo
 uv run ruff check . && uv run ruff format --check .
 uv run mypy src                 # strict on tts.core
 uv run pytest -m "not scale"    # fast suite: unit, property, integration, L6 fixture
-uv run pytest -m scale          # slow scale tests (the nightly CI job runs these)
+uv run pytest -m scale          # slow scale tests (CI runs these on test/ branches)
 uv run pytest -k l6             # only the L6 regression tests
 ```
 

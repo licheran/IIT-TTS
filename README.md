@@ -1,40 +1,39 @@
-# IIT-TTS (IIT TimeTabling Solution)
+# IIT-TTS: conflict-free university timetables
 
-**Conflict-free scheduling, driven by your spreadsheets.**
+[![CI](https://github.com/licheran/IIT-TTS/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/licheran/IIT-TTS/actions/workflows/ci.yml)
 
-IIT-TTS is an open, data-driven scheduling application. You describe your world as tables of **resources** (people, groups, rooms, buildings), **events** (sessions to schedule) and **rules**. You edit them in the app or round-trip them through Excel/CSV, press **Start**, and IIT-TTS finds a timetable in which nothing is double-booked and your preferences are optimised.
+IIT-TTS builds a weekly timetable from a spreadsheet. You list the groups, teachers, rooms and modules, press **Start**, and a constraint solver decides who meets where and when, so that nothing is double-booked and your preferences are met as far as possible.
 
-The first built-in preset is **academic weekly timetabling**: lectures and tutorials for many levels, degree programmes and awarding universities, spread across several buildings and sharing teachers and rooms. The core engine is domain-neutral: a second preset, **exam timetabling**, runs on the same core with no changes to it. Staff rosters and room booking would be further presets, not rewrites.
+I built it around a real problem at my university, the Informatics Institute of Technology (IIT) in Sri Lanka, where lectures and tutorials for many degree programmes share the same teachers and rooms.
 
-> Status: **alpha. Every phase of the plan (0–27) is done:** the engine, the database and REST API with a background worker, the web app, the soft-constraint catalogue (17 types, including teacher workload rules), timetables built from configuration (modules, session types, groups and teachers; the solver decides which groups share a session and which teacher takes it), institute-scale solving (about 3,000 sessions in about a minute), the exams preset, quick row entry and a reference lookup in every table, one-file HTML export of all timetables, and a [user wiki](docs/wiki/README.md) that explains every tab, table, constraint and error message. See [`docs/STATUS.md`](docs/STATUS.md), including the decisions that are waiting for your review.
+![A student group's weekly timetable in the web app, with the details of one tutorial open](docs/wiki/img/timetable.png)
+
+**Status:** alpha. The engine, REST API, web app and command line all work. Next is [guided data entry](docs/plan/phase-28-guided-entry.md).
+
+## Results
+
+| Dataset | Sessions | Result |
+|---|---|---|
+| Real Level 6 timetable (30 groups, 57 teachers, 10 rooms) | 77 | Every hard rule met in about 0.1 s |
+| Synthetic institute, solver also chooses groups and teachers | 2,892 | Solved in 76 s with 8 workers |
+
+Timings are from the development machine and are recorded in the [progress log](docs/LOG.md).
 
 ## How it works
 
+```mermaid
+flowchart LR
+  data[Excel, CSV or<br/>table editor] --> check[Validate and<br/>pre-flight checks]
+  check --> solve[Solve<br/>OR-Tools CP-SAT]
+  solve --> verify[Independent<br/>verifier]
+  verify --> out[Weekly grids and<br/>HTML, Excel, CSV]
 ```
-Excel/CSV or table editor ──► Validate ──► Sessions from configuration ──► Pre-flight checks
-      ──► Solve (OR-Tools CP-SAT) ──► Verify ──► Grids + HTML/Excel/CSV exports
-```
 
-- **Declared vs assigned.** You declare who attends and teaches what, and what each session needs. The solver only assigns times and rooms.
-- **Independent verifier.** Every result the solver returns is checked again by a separate verifier, which never uses solver code.
-- **Readable failures.** Pre-flight checks and infeasibility explanations tell you *which* rule or resource makes a timetable impossible.
-- **Runs.** Every solve is saved with its inputs, so you can compare, publish, pin and re-run.
-
-### What works today
-
-| Step | State |
-|---|---|
-| Excel (`.xlsx`) and CSV (`.zip`) import and export | Works, in the app and on the command line. An import reads the whole workbook and reports every problem as `Sheet!R<row>C<col> [column]: message`. |
-| Table editors | Works. One tab per sheet, inline editing with keyboard navigation, reference pickers, filter and sort; 5,000 rows scroll at 60 fps. |
-| FET HTML import | Works (`tts import-fet`, `POST /validate`). |
-| Configuration | Works. You configure session types, modules, groups and teachers; the solver decides the sessions, which groups share them and who teaches. A correction you make to a session is kept by the next run, which rebuilds everything else. Older files with typed activities (format version 1, such as L6) import as hand-made datasets. |
-| Pre-flight checks | Works. Errors (for example a teacher needing more periods than they have) block a run. |
-| Solve | Works: hard rules, and the 14 soft or hard constraint types of [spec 04](docs/spec/04-constraints.md) with a weighted score. L6 (77 events) solves in about 0.1 s, or scores 0 on the academic defaults in about 5 s; a synthetic institute of about 3,000 events solves in under a minute. |
-| Staged solving and locks | Works (`tts solve --stage`, `stage_scope`). Published timetables of other datasets are respected on shared resources, and `tts clashes` / `GET /clashes` report conflicts between datasets. |
-| Verify | Works. Every result is re-checked by an independent verifier. |
-| Infeasibility explanations | Works. When no timetable exists, a minimal set of conflicting rules is named. |
-| Runs | Works. Start, watch progress, cancel, publish, compare and re-run, in the app or through the API. |
-| Grids and exports | Works. A weekly grid for any resource; HTML, Excel and CSV exports. |
+- **The solver is never trusted.** A separate verifier, which never uses solver code, re-checks every timetable against the rules.
+- **Failures are explained.** When no timetable exists, the app names a minimal set of rules that conflict, instead of only saying "infeasible".
+- **The core knows nothing about universities.** Teaching timetables and exam timetables are two presets on the same engine ([ADR-0001](docs/adr/0001-generic-core-with-presets.md)).
+- **Spreadsheets stay first-class.** Data round-trips through Excel and CSV, and import errors point to the exact sheet, row and column.
+- **Runs are repeatable.** Every solve is saved with its inputs, so you can compare, publish and re-run it.
 
 ## Documentation
 
@@ -94,9 +93,9 @@ bash scripts/smoke.sh            # import L6, solve it, fetch a grid and export 
 
 Open http://localhost:5173, create a dataset, import a workbook (for example `backend/tests/fixtures/l6/l6.xlsx` or `backend/tests/fixtures/exams/exams.xlsx`), run pre-flight, press **Start** and open the timetable. The web app's own checks are `pnpm lint && pnpm typecheck && pnpm test && pnpm e2e` in `web/`.
 
-## Developing with Claude Code
+## How it was built
 
-This repository is set up for [Claude Code](https://claude.com/claude-code):
+I built this with [Claude Code](https://claude.com/claude-code), working from written specs, decision records and phase plans that are all in [`docs/`](docs). Commits name it as co-author. The repository is set up for the same workflow:
 
 - [`CLAUDE.md`](CLAUDE.md) holds the project rules, commands and workflow. There are extra guides in `backend/` and `web/`.
 - `/next-task` picks up the next open task from the current phase, `/check` runs every quality gate, and `/new-adr` drafts a decision record.

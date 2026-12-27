@@ -2,11 +2,11 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    # Pushing to a test/ branch runs only the slow scale tests.
+    branches: [main, "test/**"]
   pull_request:
-  schedule:
-    # Nightly scale tests, 02:00 UTC.
-    - cron: "0 2 * * *"
+  # The Run button on the Actions page also runs only the scale tests.
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -14,8 +14,7 @@ concurrency:
 
 jobs:
   backend:
-    # The scheduled run only executes the scale job below.
-    if: github.event_name != 'schedule'
+    if: ${{ !(github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/heads/test/')) }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -34,7 +33,7 @@ jobs:
       - run: uv run pytest -m "not scale"
 
   web:
-    if: github.event_name != 'schedule'
+    if: ${{ !(github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/heads/test/')) }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -56,7 +55,7 @@ jobs:
       - run: pnpm test
 
   scale:
-    if: github.event_name == 'schedule'
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/heads/test/')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     defaults:
