@@ -65,7 +65,8 @@ def test_the_fairness_rules_improve_the_balance_against_a_run_without_them() -> 
     plain = solve_dataset(without, params)
     fair = solve_dataset(full, params)
     assert plain.result is not None and fair.result is not None
-    assert hard_violations(verify(full, plain.result)) == []
+    # The plain run is never given the LOAD caps, so it is only held to its own rules.
+    assert hard_violations(verify(without, plain.result)) == []
     assert hard_violations(verify(full, fair.result)) == []
     before = soft_by_rule(full, plain.result).get("FAIR", 0)
     after = soft_by_rule(full, fair.result).get("FAIR", 0)
