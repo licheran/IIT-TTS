@@ -2,13 +2,13 @@
 
 **Current phase:** 28 Guided data entry ([phase-28-guided-entry.md](plan/phase-28-guided-entry.md)). Next task: **P28.1** (spec and ADR-0007 Amendment 3; stop and ask before code).
 
-**Decisions waiting for you:** (1) Pins stay a table of hand-made datasets (P23.2); (2) ADR-0006 is still Proposed; (3) nothing is pushed yet, and GitHub CI has never run. The scale target (P20.8) is met since Phase 27: see [LOG.md](LOG.md). The three ADR-0007 proposals were confirmed on 2026-10-09.
+**Decisions waiting for you:** (1) Pins stay a table of hand-made datasets (P23.2); (2) ADR-0006 is still Proposed. The scale target (P20.8) is met since Phase 27: see [LOG.md](LOG.md). The three ADR-0007 proposals were confirmed on 2026-10-09.
 
 **Where things are:** the progress log (one row per task, newest last) and the acceptance results of every phase are in [LOG.md](LOG.md). This file is read at the start of every session, so it stays short.
 
 | Phase | State |
 |---|---|
-| 0 Setup | Done (the GitHub CI workflow has never been run) |
+| 0 Setup | Done |
 | 1 Core and verifier | Done |
 | 2 L6 fixture | Done |
 | 3 Workbook I/O | Done. **Open: open `l6.xlsx` in Excel or LibreOffice and check the dropdowns by hand** |
