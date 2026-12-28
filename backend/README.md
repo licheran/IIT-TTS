@@ -38,17 +38,18 @@ The generated workbooks contain real teacher codes. Git ignores files named `*.l
 
 ## The API and the worker
 
-The web app talks to a FastAPI service. It manages datasets and their tables, imports and exports workbooks, runs the pre-flight checks, and starts, compares and publishes runs. Every endpoint is listed in [spec 06](../docs/spec/06-architecture.md), and the running API has interactive documentation at `/docs`.
+The web app talks to a FastAPI service. It manages datasets and their tables, imports and exports workbooks, runs the pre-flight checks, and starts, compares and publishes runs. The endpoints are described in [spec 06](../docs/spec/06-architecture.md), and the running API has interactive documentation at `/docs`.
 
 Solving takes too long for a web request, so the API only puts a run in a queue in the database. A separate worker process takes it from there: pre-flight, solve, verify, then save the result. Several workers can share the queue without ever taking the same run.
 
-To run both, set `TT_DATABASE_URL` to the same database for each:
+To run both on your own machine, start each in its own terminal, from this folder:
 
 ```bash
-export TT_DATABASE_URL=sqlite:///dev.db     # or a postgresql+psycopg:// address
 uv run uvicorn tts.api.main:app --port 8000
-uv run python -m tts.worker.main            # in a second terminal
+uv run python -m tts.worker.main
 ```
+
+They share a SQLite file, `tts.db`, in this folder. To use another database, set `TT_DATABASE_URL` to the same address in both terminals.
 
 Both create or update the database tables when they start. `docker compose up --build` in the repository root starts everything, with PostgreSQL and the web app.
 
