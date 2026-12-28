@@ -47,6 +47,7 @@ flowchart LR
 | [Architecture](docs/spec/06-architecture.md) | Packages, API, tech stack, quality gates |
 | [User wiki](docs/wiki/README.md) | Every tab and table of the app, how tags and constraints work, and what to do when something fails |
 | [Command line](docs/cli.md) | Every `tts` command, option, output and exit code |
+| [Tests on GitHub](docs/ci.md) | Which tests run when, and how to run the slow ones |
 | [Roadmap](docs/plan/ROADMAP.md) | Build phases and acceptance criteria |
 | [ADRs](docs/adr/README.md) | Architecture decisions |
 

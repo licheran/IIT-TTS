@@ -58,6 +58,8 @@ docker compose up --build
 
 **Before marking any task done, run:** `uv run ruff check . && uv run mypy src && uv run pytest -m "not scale"`. Run the `pnpm` checks too if `web/` changed.
 
+**If the task changes how timetables are solved** (`solver/`, `expand/`, constraints or the OR-Tools version), the slow scale tests must pass too: run `uv run pytest -m scale`, or push to a `test/` branch so that GitHub runs them (ask the user before pushing). See `docs/ci.md`.
+
 ## Repository map
 
 ```
@@ -65,6 +67,7 @@ CLAUDE.md                 this file
 docs/STATUS.md            current phase and decisions waiting (short)  ← read first
 docs/LOG.md               progress log and acceptance results (read only what you need; append at the bottom)
 docs/cli.md               `tts` command reference (update with every CLI change; a test checks it)
+docs/ci.md                which tests GitHub runs and when, and how to run the slow scale tests
 docs/wiki/                user wiki for timetable administrators: every tab, table, constraint and error (a test keeps it in step with the code)
 docs/spec/                what to build (authoritative)
   01-product.md             definition, use case, requirements (FR/NFR), non-goals

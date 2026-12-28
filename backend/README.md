@@ -60,4 +60,6 @@ uv run pytest -m scale          # slow scale tests (CI runs these on test/ branc
 uv run pytest -k l6             # only the L6 regression tests
 ```
 
+When GitHub runs each group, and how to start the slow tests there: [`docs/ci.md`](../docs/ci.md).
+
 Tests judge every solver result by the verifier's output, not by the solver's status.
