@@ -42,7 +42,7 @@ The exported Excel file has:
 
 ### What the workbook holds
 
-The workbook of a dataset built from configuration (format version 2) holds **the configuration only**: days, periods and start patterns, levels, programmes, groups (with their optional modules), teachers (with the modules they teach), rooms, session types, modules, availability and constraints. It holds **no sessions and no edits**: the sessions are the solver's output and live in the app. Import a workbook into a new dataset and you get the same configuration with no edits.
+The workbook of a dataset built from configuration (format version 2) holds **the configuration only**: days, periods and start patterns, rooms, universities, programmes, levels, modules, groups (with their optional modules), session types, teachers (with the modules they teach), availability and constraints. It holds **no sessions and no edits**: the sessions are the solver's output and live in the app. Import a workbook into a new dataset and you get the same configuration with no edits.
 
 A **format version 1** file (for example `l6.xlsx`) has the activities typed in. It imports as a **hand-made** dataset, and exports as version 1 again. A version 1 file whose Templates sheet has rows is accepted too: the template rows are expanded once into activities when the file is imported, and the dataset keeps no templates.
 

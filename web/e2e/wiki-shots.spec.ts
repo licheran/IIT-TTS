@@ -91,10 +91,10 @@ test('draw the wiki pictures', async ({ page }) => {
   await page.getByRole('link', { name: 'L6 configured' }).click()
   await importFile('l6-config.xlsx', CONFIG)
   await page.getByRole('link', { name: 'Run', exact: true }).click()
-  await page.getByLabel('Time limit (seconds)').fill('30')
+  await page.getByLabel('Time limit (seconds)').fill('60')
   await page.getByRole('button', { name: 'Start' }).click()
   await expect(page.getByRole('status').filter({ hasText: /^succeeded$/ })).toBeVisible({
-    timeout: 90_000,
+    timeout: 120_000,
   })
   await page.getByRole('link', { name: 'Tables' }).click()
   await page.getByRole('tab', { name: 'Activities' }).click()

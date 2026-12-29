@@ -21,12 +21,14 @@ Terms are listed alphabetically. The academic words (group, teacher, room) are t
 | **Fixed requirement** | Something an activity always needs, such as the groups attending or the teacher. Fixed means you named it. |
 | **Hand-made dataset** | A dataset whose activities are typed or imported (format version 1, such as L6). The solver only places them. |
 | **Joint activity** | An activity that several groups attend together. It occupies all of them. |
+| **Level** | A year or stage of one programme, for example `L6` of `SE`. Its code is `<programme>-<level>` (`SE-L6`). A level has modules and groups. |
 | **Lock** | A pin created from another dataset's published timetable, so that two datasets that share teachers or rooms do not clash. |
 | **Period** | One time slot in a day, with a start and an end. |
 | **Lookup** | A panel along the right edge of the Tables tab that shows the table a code cell refers to, so you can see which row you mean and click it to fill the cell. Opened with the **⋯** button or Ctrl+Space. |
 | **Pin** | A time, and optionally rooms, that you fix for an activity of a hand-made dataset. The solver then keeps it. In a configured dataset you *edit* the session instead. |
 | **Pooled requirement** | Something an activity needs that the solver chooses, such as a room of a given type with enough seats. Pooled means you named the kind, and the solver picks the one. |
 | **Pre-flight** | The checks made before solving. Errors stop a run from starting. |
+| **Programme** | A degree programme of a university. It has levels. |
 | **Preset** | A packaged set of tables, labels and default rules for one kind of timetable. |
 | **Publish** | Mark one run of a dataset as the official one. There is at most one published run per dataset. |
 | **Rebuild** | A run that solves everything again from scratch and keeps the edits you made. |

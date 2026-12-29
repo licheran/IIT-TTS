@@ -41,7 +41,7 @@ Each clause is `name:value`.
 
 ### Notes
 
-- **`under:` picks exclusive resources only.** `under:L6` gives the groups below the level `L6`, not the programmes in between. Groups, teachers and rooms are exclusive. Levels and programmes are not.
+- **`under:` picks exclusive resources only.** `under:SE` gives the groups below the programme `SE`, not the levels in between. Groups, teachers and rooms are exclusive. Levels and programmes are not.
 - **`type:` uses the type's code**, such as `StudentGroup`, not the word shown in the app (`Group`).
 - **A missing tag is "not equal".** `tag:wing!=B` picks rooms that have no `wing` tag at all as well as rooms in any other wing.
 - **`uses:` looks at who is involved.** `uses:(code:HAWE)` picks every activity that teacher HAWE teaches. An activity for a programme uses each group below it.

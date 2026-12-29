@@ -2,7 +2,7 @@
 
 ## What it's for
 
-The Tables tab is where you enter and correct your data. It has **one tab per table** (Days, Periods, Groups, Teachers, Rooms, Session types, Modules, Session and so on). The names come from the preset. Each table is described on its own page in the [table reference](../tables/README.md).
+The Tables tab is where you enter and correct your data. It has **one tab per table** (Days, Periods, Rooms, Programmes, Levels, Modules, Groups, Session and so on). The names come from the preset. Each table is described on its own page in the [table reference](../tables/README.md).
 
 Everything you change here is checked straight away by the same rules as an import, and saved. There is no Save button.
 
@@ -12,7 +12,23 @@ Everything you change here is checked straight away by the same rules as an impo
 
 ### Move between tables
 
-Click a table's name in the row of tabs above the grid. Tables that are built by the program (the Assignments of a run) are not listed. A dataset built from configuration has one extra tab at the end, **Activities**, which shows the sessions the solver made and lets you correct them: see [Activities](activities.md). A hand-made dataset (a format version 1 file, such as the L6 sample) has an Activities table of its own, with the groups and teachers of each activity as columns.
+Click a table's name in the tabs above the grid. For a dataset built from configuration the tabs are in rows, one for each **section**, in the order you can fill them: **Time** (Days, Periods, Start patterns), **Places** (Campuses, Buildings, Rooms), **Academic structure** (Universities, Programmes, Levels, Modules, Groups), **Teaching** (Session types, Session, Teachers), **Rules** (Availability, Constraints) and **Timetable** (Activities). A table only refers to tables before it. When a table is empty and needs an earlier one that is empty too, a note names it, for example "Fill Programmes first: Levels refers to it."
+
+Tables that are built by the program (the Assignments of a run) are not listed. A dataset built from configuration has one extra tab at the end, **Activities**, which shows the sessions the solver made and lets you correct them: see [Activities](activities.md). A hand-made dataset (a format version 1 file, such as the L6 sample) has an Activities table of its own, with the groups and teachers of each activity as columns.
+
+### What a field means
+
+A small **i** beside each column header, each field of the entry row and each table's title explains it. Point at it, or move to the header's **i** with Tab. It says what the value means, its format, whether it is required, its default, what a blank means and which table it refers to. An empty number field also hints the smallest value and the unit, for example `≥ 1 groups`.
+
+### Times
+
+A time is typed as `HH:MM` on the 24-hour clock, whatever your computer's settings, or picked with the **▾** button, which offers an hour and a minute. The minute steps follow the times already in the table. A wrong value (`9.30`) is explained before anything is saved, and an end must be later than its start.
+
+### Values the program fills in for you
+
+- A choice reads as words (**In person**, **Avoid if possible**); a file still holds the codes (`in_person`, `avoid`).
+- A blank cell of the **Session** table shows, in grey, the value its session type gives.
+- In **Availability**, choose `*` in `period` for the whole day.
 
 ### Add rows with the entry row
 
@@ -48,7 +64,8 @@ What the editor looks like depends on the column:
 | Column holds | Editor |
 |---|---|
 | Text or a whole number | A text box |
-| One of a fixed set of values (for example `mode`) | A drop-down |
+| One of a fixed set of values (for example `delivery`) | A drop-down |
+| A time | A text box with the **▾** time picker |
 | One code from another table (for example a room's `building`) | A text box that suggests the codes of the other table as you type, with the **⋯** lookup beside it |
 | Several codes (for example an activity's `teachers`) | A checklist with a filter box and a **Look up** button. Tick the codes, then press **Done** |
 | A list of codes the program reads itself (a teacher's `modules`) | A text box with the **⋯** lookup beside it. Type `module:KIND` by hand to limit a teacher to one kind of session |
