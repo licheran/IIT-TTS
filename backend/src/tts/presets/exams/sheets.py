@@ -177,3 +177,42 @@ SHEETS: tuple[SheetDef, ...] = (
 )
 
 SHEETS = with_help(SHEETS, HELP)
+
+UNITS = {
+    "duration": "sessions",
+    "size": "candidates",
+    "capacity": "candidates",
+    "minutes": "minutes",
+    "invigilators": "invigilators",
+}
+CHOICE_LABELS = {
+    types.EXAM: "Exam",
+    "PRACTICAL": "Practical",
+    "unavailable": "Unavailable",
+    "avoid": "Avoid if possible",
+    "user": "Set by me",
+    "lock": "Locked from a published run",
+}
+
+
+def _hinted(sheets: tuple[SheetDef, ...]) -> tuple[SheetDef, ...]:
+    """The sheets with the units of their numbers and the labels of their choices."""
+    return tuple(
+        sheet.model_copy(
+            update={
+                "columns": tuple(
+                    column.model_copy(
+                        update={
+                            "unit": UNITS.get(column.name, ""),
+                            "choice_labels": tuple((c, CHOICE_LABELS[c]) for c in column.choices),
+                        }
+                    )
+                    for column in sheet.columns
+                )
+            }
+        )
+        for sheet in sheets
+    )
+
+
+SHEETS = _hinted(SHEETS)

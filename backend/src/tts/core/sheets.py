@@ -81,6 +81,13 @@ class ColumnDef(_Frozen):
     minimum: int | None = None
     # For a time: the column whose time this one must be later than, on the same row.
     after: str | None = None
+    # What a number counts, shown as a hint ("students").
+    unit: str = ""
+    # (value, what the person reads) for the choices; the stored value is unchanged.
+    choice_labels: tuple[tuple[str, str], ...] = ()
+    # A column of this sheet that refers to a row: a blank cell here takes that row's value of the
+    # column with the same name.
+    inherits: str | None = None
     default: str | int | bool | None = None
     expands_to: str | None = None
     derive: str | None = None

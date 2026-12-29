@@ -5,10 +5,10 @@ import type { SheetDef } from '@/api/types'
 import { DataTable, type CellValue } from '@/components/DataTable'
 import { ErrorList } from '@/components/ErrorList'
 import { InfoTip } from '@/components/ui/info'
-import { buildColumns, emptyNeeds, referencedSheets } from './columns'
+import { buildColumns, emptyNeeds, inheritedOf, referencedSheets } from './columns'
 import { EntryRow } from './EntryRow'
 import { LookupProvider } from './lookup'
-import { useRefNames, useRefOptions } from './useRefOptions'
+import { useRefNames, useRefOptions, useRefRows } from './useRefOptions'
 
 interface Props {
   datasetId: number
@@ -22,6 +22,7 @@ export function SheetEditor({ datasetId, sheet, highlightKey }: Props) {
   const refSheets = useMemo(() => referencedSheets(sheet), [sheet])
   const options = useRefOptions(datasetId, refSheets)
   const names = useRefNames(datasetId, refSheets)
+  const refRows = useRefRows(datasetId, refSheets)
   const [problem, setProblem] = useState<ApiError | null>(null)
 
   const columns = useMemo(
@@ -33,8 +34,9 @@ export function SheetEditor({ datasetId, sheet, highlightKey }: Props) {
       (page.data?.rows ?? []).map((r) => ({
         key: r.key,
         values: r.values as Record<string, CellValue>,
+        inherited: inheritedOf(sheet, r.values, refRows),
       })),
-    [page.data?.rows],
+    [page.data?.rows, sheet, refRows],
   )
 
   // A time column offers minute steps taken from the times it already holds.

@@ -164,6 +164,7 @@ export function EntryRow({ label, columns, template, hasActions, onSubmit }: Pro
                   options: c.options,
                   lookup: c.lookup,
                   optionNames: c.optionNames,
+                  placeholder: c.placeholder,
                 }}
                 label={`New ${c.header}${c.required ? ' (required)' : ''}`}
                 value={draft[c.id] ?? ''}

@@ -385,12 +385,12 @@ _V2_SESSION = SheetDef(
     columns=(
         _c("module", "attr:module", required=True, refs=(MODULES,)),
         _c("session_type", "attr:session_type", required=True, refs=(SESSION_TYPES,)),
-        _c("start_pattern", "attr:start_pattern", refs=("StartPatterns",)),
-        _c("delivery", "attr:delivery", choices=SESSION_DELIVERIES),
-        _c("room_type", "attr:room_type"),
-        _c("max_groups", "attr:max_groups", kind="int", minimum=1),
-        _c("teachers", "attr:teachers", kind="int", minimum=0),
-        _c("weekly", "attr:weekly", kind="int", minimum=1),
+        _c("start_pattern", "attr:start_pattern", inherits="session_type", refs=("StartPatterns",)),
+        _c("delivery", "attr:delivery", inherits="session_type", choices=SESSION_DELIVERIES),
+        _c("room_type", "attr:room_type", inherits="session_type"),
+        _c("max_groups", "attr:max_groups", inherits="session_type", kind="int", minimum=1),
+        _c("teachers", "attr:teachers", inherits="session_type", kind="int", minimum=0),
+        _c("weekly", "attr:weekly", inherits="session_type", kind="int", minimum=1),
         _c("tags", kind="pairs"),
     ),
 )
@@ -426,3 +426,51 @@ def _v2_sheets() -> tuple[SheetDef, ...]:
 
 SHEETS_V2: tuple[SheetDef, ...] = with_help(_v2_sheets(), HELP)
 SHEETS = with_help(SHEETS, HELP)
+
+UNITS = {
+    "duration": "periods",
+    "size": "students",
+    "capacity": "seats",
+    "max_groups": "groups",
+    "teachers": "teachers",
+    "weekly": "times a week",
+    "sessions_per_week": "times a week",
+    "max_hours": "periods a week",
+    "batch_size": "groups",
+    "room_count": "rooms",
+}
+CHOICE_LABELS = {
+    types.IN_PERSON: "In person",
+    types.ONLINE: "Online",
+    "unavailable": "Unavailable",
+    "avoid": "Avoid if possible",
+    "joint": "All together",
+    "per_group": "Each group separately",
+    "batched": "In batches",
+    "user": "Set by me",
+    "lock": "Locked from a published run",
+}
+
+
+def _hinted(sheets: tuple[SheetDef, ...]) -> tuple[SheetDef, ...]:
+    """The sheets with the units of their numbers and the labels of their choices."""
+    return tuple(
+        sheet.model_copy(
+            update={
+                "columns": tuple(
+                    column.model_copy(
+                        update={
+                            "unit": UNITS.get(column.name, ""),
+                            "choice_labels": tuple((c, CHOICE_LABELS[c]) for c in column.choices),
+                        }
+                    )
+                    for column in sheet.columns
+                )
+            }
+        )
+        for sheet in sheets
+    )
+
+
+SHEETS_V2 = _hinted(SHEETS_V2)
+SHEETS = _hinted(SHEETS)

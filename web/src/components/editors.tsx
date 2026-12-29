@@ -26,6 +26,8 @@ export interface EditorProps {
   onCommit: () => void
   onCancel: () => void
   label: string
+  /** A hint shown in the empty field. */
+  placeholder?: string
   /** The id of the text that describes the field. */
   describedBy?: string
   options?: string[]
@@ -126,6 +128,7 @@ export function TextEditor(p: EditorProps & { numeric?: boolean }) {
         className={inputClass}
         autoFocus={p.autoFocus}
         type={p.numeric ? 'number' : 'text'}
+        placeholder={p.placeholder}
         value={p.value}
         onChange={(e) => p.onChange(e.target.value)}
         onKeyDown={keyHandler(p, lookup)}
@@ -190,7 +193,7 @@ export function ChoiceEditor(p: EditorProps) {
       <option value="" />
       {(p.options ?? []).map((o) => (
         <option key={o} value={o}>
-          {o}
+          {p.optionNames?.[o] ?? o}
         </option>
       ))}
     </select>

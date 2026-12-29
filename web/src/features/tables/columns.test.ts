@@ -1,5 +1,5 @@
 import type { ColumnDef, SheetDef } from '@/api/types'
-import { buildColumns, kindOf, lookupOf, referencedSheets } from './columns'
+import { buildColumns, inheritedOf, kindOf, lookupOf, referencedSheets } from './columns'
 
 const col = (over: Partial<ColumnDef>): ColumnDef => ({
   name: 'x',
@@ -13,6 +13,8 @@ const col = (over: Partial<ColumnDef>): ColumnDef => ({
   label: '',
   stored_as: [],
   help: '',
+  unit: '',
+  choice_labels: [],
   ...over,
 })
 
@@ -69,4 +71,40 @@ test('a column offers the lookup of the tables it refers to or that the sheet su
   const suggested = col({ kind: 'list', suggests: ['Modules'] })
   expect(kindOf(suggested)).toBe('text')
   expect(lookupOf(suggested)).toEqual({ sheets: ['Modules'], multiple: true })
+})
+
+describe('hints (P28.10)', () => {
+  const sheet = (columns: ColumnDef[]) => ({ name: 'S', columns }) as SheetDef
+
+  it('labels choices, keeps the stored value and offers the whole day', () => {
+    const built = buildColumns(
+      ['delivery', 'period', 'size'],
+      sheet([
+        col({
+          name: 'delivery',
+          choices: ['in_person'],
+          choice_labels: [['in_person', 'In person']],
+        }),
+        col({ name: 'period', refs: ['Periods'], allow_star: true }),
+        col({ name: 'size', kind: 'int', minimum: 0, unit: 'students' }),
+      ]),
+      new Map([['Periods', ['P1']]]),
+    )
+    expect(built[0]!.options).toEqual(['in_person'])
+    expect(built[0]!.valueLabels).toEqual({ in_person: 'In person' })
+    expect(built[1]!.options).toEqual(['*', 'P1'])
+    expect(built[2]!.placeholder).toBe('≥ 0 students')
+  })
+
+  it('takes a blank cell from the row it refers to', () => {
+    const columns = [
+      col({ name: 'kind', refs: ['Types'] }),
+      col({ name: 'weekly', kind: 'int', inherits: 'kind' }),
+    ]
+    const rows = new Map([['Types', new Map([['LEC', { weekly: 2 }]])]])
+    expect(inheritedOf(sheet(columns), { kind: 'LEC', weekly: null }, rows)).toEqual({
+      weekly: '2',
+    })
+    expect(inheritedOf(sheet(columns), { kind: 'LEC', weekly: 1 }, rows)).toEqual({})
+  })
 })

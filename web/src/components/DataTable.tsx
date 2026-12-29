@@ -39,6 +39,10 @@ export interface DataColumn {
   required?: boolean
   /** For a time: the column whose time this one must be later than. */
   after?: string
+  /** A hint shown in an empty field. */
+  placeholder?: string
+  /** What the table shows for a stored value, by value. */
+  valueLabels?: Record<string, string>
   /** What the column's info icon says. */
   info?: FieldInfo
   options?: string[]
@@ -55,6 +59,8 @@ export interface DataRow {
   values: Record<string, CellValue>
   /** The columns whose value the user set (shown with an edit mark). */
   marks?: string[]
+  /** What applies to a blank cell, by column, shown greyed. */
+  inherited?: Record<string, CellValue>
   /** Why the row is in trouble (shown in red, with this text as its tooltip). */
   problem?: string
 }
@@ -68,6 +74,16 @@ export function display(value: CellValue | undefined, kind: ColumnKind): string 
   if (kind === 'bool') return value === true ? '✓' : ''
   return String(value)
 }
+
+/** A cell's value as the person reads it: the label of a choice where it has one. */
+function labelled(column: DataColumn, value: CellValue | undefined): string {
+  const text = display(value, column.kind)
+  return column.valueLabels?.[text] ?? text
+}
+
+const shownText = (column: DataColumn, row: DataRow) => labelled(column, row.values[column.id])
+const inheritedText = (column: DataColumn, row: DataRow) =>
+  labelled(column, row.inherited?.[column.id])
 
 /** The text an editor starts with for a cell's value. */
 export function draftOf(value: CellValue | undefined): string {
@@ -119,12 +135,15 @@ export const POPOVER_KINDS: ColumnKind[] = ['multiref', 'tags', 'json']
 export function EditorFor({
   column,
   ...props
-}: EditorProps & { column: Pick<DataColumn, 'kind' | 'options' | 'lookup' | 'optionNames'> }) {
+}: EditorProps & {
+  column: Pick<DataColumn, 'kind' | 'options' | 'lookup' | 'optionNames' | 'placeholder'>
+}) {
   const shared = {
     ...props,
     options: column.options,
     lookup: column.lookup,
     optionNames: column.optionNames,
+    placeholder: column.placeholder,
   }
   switch (column.kind) {
     case 'int':
@@ -461,11 +480,13 @@ export function DataTable({
                           />
                         </>
                       ) : (
-                        <span
-                          className="truncate"
-                          title={display(row.values[column.id], column.kind)}
-                        >
-                          {display(row.values[column.id], column.kind)}
+                        <span className="truncate" title={shownText(column, row)}>
+                          {shownText(column, row)}
+                          {shownText(column, row) === '' && inheritedText(column, row) && (
+                            <span className="text-neutral-500 italic">
+                              {inheritedText(column, row)}
+                            </span>
+                          )}
                           {row.marks?.includes(column.id) && (
                             <span aria-label="edited" className="ml-1 text-blue-700">
                               ✎

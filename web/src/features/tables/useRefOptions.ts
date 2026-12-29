@@ -18,6 +18,24 @@ function useReferencedRows(datasetId: number, sheets: string[]) {
   })
 }
 
+/** The values of each row of each referenced sheet, by sheet and code. */
+export function useRefRows(
+  datasetId: number,
+  sheets: string[],
+): Map<string, Map<string, Record<string, unknown>>> {
+  const results = useReferencedRows(datasetId, sheets)
+  const signature = results.map((r) => r.dataUpdatedAt).join(',')
+  return useMemo(() => {
+    const map = new Map<string, Map<string, Record<string, unknown>>>()
+    results.forEach((result, i) => {
+      const rows = result.data?.rows ?? []
+      map.set(sheets[i]!, new Map(rows.map((r) => [String(r.values.code ?? r.key), r.values])))
+    })
+    return map
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signature, sheets.join('|')])
+}
+
 /** The codes held by each referenced sheet, for the reference dropdowns. */
 export function useRefOptions(datasetId: number, sheets: string[]): Map<string, string[]> {
   const results = useReferencedRows(datasetId, sheets)

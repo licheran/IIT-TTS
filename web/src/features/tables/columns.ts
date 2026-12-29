@@ -6,6 +6,37 @@ export function referencedSheets(sheet: SheetDef): string[] {
   return [...new Set(sheet.columns.flatMap((c) => c.refs))]
 }
 
+/** What a person reads for a choice. */
+export function labelOf(column: ColumnDef, value: string): string {
+  return column.choice_labels.find(([v]) => v === value)?.[1] ?? value
+}
+
+/** The hint in an empty number field: the minimum and the unit. */
+export function hintOf(column: ColumnDef | undefined): string | undefined {
+  if (!column || column.kind !== 'int') return undefined
+  const parts = [column.minimum == null ? '' : `≥ ${column.minimum}`, column.unit]
+  return parts.filter(Boolean).join(' ') || undefined
+}
+
+/** What applies to the blank cells of a row: the values of the row it refers to. */
+export function inheritedOf(
+  sheet: SheetDef,
+  values: Record<string, unknown>,
+  refRows: Map<string, Map<string, Record<string, unknown>>>,
+): Record<string, string> {
+  const found: Record<string, string> = {}
+  for (const column of sheet.columns) {
+    if (!column.inherits || (values[column.name] ?? '') !== '') continue
+    const source = sheet.columns.find((c) => c.name === column.inherits)
+    const code = String(values[column.inherits] ?? '')
+    for (const name of source?.refs ?? []) {
+      const value = refRows.get(name)?.get(code)?.[column.name]
+      if (value !== null && value !== undefined && value !== '') found[column.name] = String(value)
+    }
+  }
+  return found
+}
+
 /** What the info icon of a column says besides its help: format, need, default, source. */
 export function factsOf(column: ColumnDef): string[] {
   const facts: string[] = []
@@ -18,8 +49,12 @@ export function factsOf(column: ColumnDef): string[] {
     json: 'JSON.',
     selector: 'A selector, for example type:StudentGroup.',
   }
-  if (column.choices.length > 0) facts.push(`One of: ${column.choices.join(', ')}.`)
+  if (column.choices.length > 0)
+    facts.push(`One of: ${column.choices.map((c) => labelOf(column, c)).join(', ')}.`)
   else if (format[column.kind]) facts.push(format[column.kind]!)
+  if (column.unit) facts.push(`Counted in ${column.unit}.`)
+  if (column.inherits) facts.push(`Blank: the value of the ${column.inherits} row.`)
+  if (column.allow_star) facts.push('* means the whole day.')
   if (column.required) facts.push('Required.')
   else if (column.required_when)
     facts.push(`Required when ${column.required_when[0]} is ${column.required_when[1]}.`)
@@ -87,12 +122,23 @@ export function buildColumns(
       info: def?.help ? { help: def.help, facts: factsOf(def) } : undefined,
       defaultValue: def?.default ?? null,
       lookup: lookupOf(def),
-      optionNames: kind === 'ref' || kind === 'multiref' ? Object.fromEntries(names) : undefined,
+      placeholder: hintOf(def),
+      valueLabels: def && choices.length > 0 ? Object.fromEntries(def.choice_labels) : undefined,
+      optionNames: def?.allow_star
+        ? { ...Object.fromEntries(names), '*': 'the whole day' }
+        : kind === 'ref' || kind === 'multiref'
+          ? Object.fromEntries(names)
+          : def && choices.length > 0
+            ? Object.fromEntries(def.choice_labels)
+            : undefined,
       readOnly: def?.derive != null,
       options:
         choices.length > 0
           ? [...choices]
-          : [...new Set(refs.flatMap((sheetName) => options.get(sheetName) ?? []))],
+          : [
+              ...(def?.allow_star ? ['*'] : []),
+              ...new Set(refs.flatMap((sheetName) => options.get(sheetName) ?? [])),
+            ],
       width: kind === 'multiref' || kind === 'tags' || kind === 'json' ? 200 : 140,
     }
   })

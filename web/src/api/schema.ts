@@ -598,6 +598,21 @@ export interface components {
             minimum?: number | null;
             /** After */
             after?: string | null;
+            /**
+             * Unit
+             * @default
+             */
+            unit: string;
+            /**
+             * Choice Labels
+             * @default []
+             */
+            choice_labels: [
+                string,
+                string
+            ][];
+            /** Inherits */
+            inherits?: string | null;
             /** Default */
             default?: string | number | boolean | null;
             /** Expands To */
