@@ -1,9 +1,16 @@
 import { useRef, useState } from 'react'
 import { ApiError } from '@/api/client'
 import type { Cell } from '@/api/types'
-import { EditorFor, POPOVER_KINDS, parseDraft, type DataColumn } from '@/components/DataTable'
+import {
+  EditorFor,
+  POPOVER_KINDS,
+  orderProblem,
+  parseDraft,
+  type DataColumn,
+} from '@/components/DataTable'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/field'
+import { InfoTip, infoText } from '@/components/ui/info'
 import { useLookup } from './lookup'
 
 interface Props {
@@ -85,6 +92,11 @@ export function EntryRow({ label, columns, template, hasActions, onSubmit }: Pro
       return
     }
     if (!typed) return
+    const order = orderProblem(columns, values)
+    if (order) {
+      setError(order)
+      return
+    }
     busyRef.current = true
     setBusy(true)
     setError(null)
@@ -145,7 +157,7 @@ export function EntryRow({ label, columns, template, hasActions, onSubmit }: Pro
               }}
             />
           ) : (
-            <div className="h-control-sm w-full min-w-0">
+            <div className="h-control-sm w-full min-w-0 flex-1">
               <EditorFor
                 column={{
                   kind: POPOVER_KINDS.includes(c.kind) ? 'text' : c.kind,
@@ -156,6 +168,7 @@ export function EntryRow({ label, columns, template, hasActions, onSubmit }: Pro
                 label={`New ${c.header}${c.required ? ' (required)' : ''}`}
                 value={draft[c.id] ?? ''}
                 blurCommits={false}
+                describedBy={c.info ? `about-new-${c.id}` : undefined}
                 onChange={(value) => setDraft({ ...draft, [c.id]: value })}
                 onCommit={() => void submit()}
                 onCancel={() => {
@@ -165,6 +178,17 @@ export function EntryRow({ label, columns, template, hasActions, onSubmit }: Pro
                 }}
               />
             </div>
+          )}
+          {isEntryColumn(c) && c.info && (
+            <>
+              <span id={`about-new-${c.id}`} className="sr-only">
+                {infoText(c.info)}
+              </span>
+              <span className="ml-1">
+                {/* Out of the Tab order: Tab moves from field to field. */}
+                <InfoTip about={`New ${c.header}`} info={c.info} tabIndex={-1} />
+              </span>
+            </>
           )}
         </div>
       ))}

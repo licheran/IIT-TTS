@@ -4,8 +4,9 @@ The sheet and column names, the required marks and the order follow
 `docs/spec/03-workbook-format.md` section 2, and a test keeps the two in step.
 """
 
-from tts.core.sheets import ColumnDef, PooledMapping, SheetDef
+from tts.core.sheets import ColumnDef, PooledMapping, SheetDef, with_help
 from tts.presets.academic_weekly import types
+from tts.presets.academic_weekly.help import HELP
 
 # Format version 2 holds configuration only (ADR-0007); version 1 is what hand-made datasets
 # (typed or imported activities, such as the L6 fixture) use.
@@ -90,7 +91,7 @@ SHEETS: tuple[SheetDef, ...] = (
         columns=(
             _c("code", required=True),
             _c("start", kind="time", required=True),
-            _c("end", kind="time", required=True),
+            _c("end", kind="time", required=True, after="start"),
             _c("order", kind="int", required=True),
             _c("is_break", kind="bool", default=False),
         ),
@@ -423,4 +424,5 @@ def _v2_sheets() -> tuple[SheetDef, ...]:
     )
 
 
-SHEETS_V2: tuple[SheetDef, ...] = _v2_sheets()
+SHEETS_V2: tuple[SheetDef, ...] = with_help(_v2_sheets(), HELP)
+SHEETS = with_help(SHEETS, HELP)

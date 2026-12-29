@@ -84,6 +84,23 @@ def test_every_table_has_a_page_whose_columns_match_the_sheet_definition(sheet: 
             assert "filled in by the program" in cells[5]
 
 
+def plain(cell: str) -> str:
+    """A table cell without its markdown (links, code and bold marks)."""
+    text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", cell)
+    return re.sub(r"\*\*|`", "", text).replace("\\|", "|")
+
+
+@pytest.mark.parametrize("sheet", PAGES, ids=lambda s: s.name)
+def test_the_meaning_of_a_column_starts_with_the_help_the_app_shows(sheet: SheetDef) -> None:
+    shown = columns_table(WIKI / f"{sheet.name}.md")
+    for column in sheet.columns:
+        # A page describes the configured table; hidden and export-only tables have no help.
+        if column.help:
+            assert plain(shown[column.name][1]).startswith(column.help), (
+                f"{sheet.name}.{column.name}"
+            )
+
+
 @pytest.mark.parametrize("sheet", PAGES, ids=lambda s: s.name)
 def test_a_table_with_tags_links_to_the_tags_page(sheet: SheetDef) -> None:
     text = (WIKI / f"{sheet.name}.md").read_text("utf-8")

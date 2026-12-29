@@ -1823,6 +1823,17 @@
             ],
             "title": "Minimum"
           },
+          "after": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After"
+          },
           "default": {
             "anyOf": [
               {
@@ -1884,6 +1895,11 @@
             "type": "array",
             "title": "Stored As",
             "default": []
+          },
+          "help": {
+            "type": "string",
+            "title": "Help",
+            "default": ""
           }
         },
         "additionalProperties": false,
@@ -3161,6 +3177,11 @@
           "section": {
             "type": "string",
             "title": "Section",
+            "default": ""
+          },
+          "help": {
+            "type": "string",
+            "title": "Help",
             "default": ""
           }
         },

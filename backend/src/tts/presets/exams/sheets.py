@@ -5,8 +5,9 @@ sessions (`AM`, `PM`). Each exam needs one hall big enough for its cohorts and a
 invigilators (ADR-0006: two pooled requirements on one sheet).
 """
 
-from tts.core.sheets import ColumnDef, PooledMapping, SheetDef
+from tts.core.sheets import ColumnDef, PooledMapping, SheetDef, with_help
 from tts.presets.exams import types
+from tts.presets.exams.help import HELP
 
 FORMAT_VERSION = 1
 
@@ -62,7 +63,7 @@ SHEETS: tuple[SheetDef, ...] = (
         columns=(
             _c("code", required=True),
             _c("start", kind="time", required=True),
-            _c("end", kind="time", required=True),
+            _c("end", kind="time", required=True, after="start"),
             _c("order", kind="int", required=True),
             _c("is_break", kind="bool", default=False),
         ),
@@ -174,3 +175,5 @@ SHEETS: tuple[SheetDef, ...] = (
         ),
     ),
 )
+
+SHEETS = with_help(SHEETS, HELP)

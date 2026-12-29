@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { Button } from '@/components/ui/button'
 import { CellPopover } from '@/components/ui/popover'
+import { TimePicker } from '@/components/ui/time-picker'
 import { useLookup } from '@/features/tables/lookup'
 
 /** The `;`-separated lists and `key=value` pairs that the workbook format uses. */
@@ -25,6 +26,8 @@ export interface EditorProps {
   onCommit: () => void
   onCancel: () => void
   label: string
+  /** The id of the text that describes the field. */
+  describedBy?: string
   options?: string[]
   /** A name to show beside a code of `options`, by code. */
   optionNames?: Record<string, string>
@@ -119,6 +122,7 @@ export function TextEditor(p: EditorProps & { numeric?: boolean }) {
       <input
         ref={field}
         aria-label={p.label}
+        aria-describedby={p.describedBy}
         className={inputClass}
         autoFocus={p.autoFocus}
         type={p.numeric ? 'number' : 'text'}
@@ -132,10 +136,50 @@ export function TextEditor(p: EditorProps & { numeric?: boolean }) {
   )
 }
 
+/** A time of day: typed as `HH:MM`, or picked. `options` holds the times the column already has. */
+export function TimeEditor(p: EditorProps) {
+  const [open, setOpen] = useState(false)
+  const field = useRef<HTMLInputElement>(null)
+  return (
+    <div className="flex h-full w-full min-w-0 items-center gap-0.5">
+      <input
+        ref={field}
+        aria-label={p.label}
+        aria-describedby={p.describedBy}
+        className={inputClass}
+        autoFocus={p.autoFocus}
+        placeholder="HH:MM"
+        inputMode="numeric"
+        value={p.value}
+        onChange={(e) => p.onChange(e.target.value)}
+        onKeyDown={keyHandler(p)}
+        onBlur={(e) => {
+          // Moving into the picker does not end the edit.
+          const to = e.relatedTarget as HTMLElement | null
+          const inside = open || to?.getAttribute('aria-label') === `Pick ${p.label}`
+          if (p.blurCommits !== false && !inside) p.onCommit()
+        }}
+      />
+      <TimePicker
+        label={p.label}
+        value={p.value}
+        used={p.options ?? []}
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next)
+          if (!next) setTimeout(() => field.current?.focus())
+        }}
+        onPick={p.onChange}
+      />
+    </div>
+  )
+}
+
 export function ChoiceEditor(p: EditorProps) {
   return (
     <select
       aria-label={p.label}
+      aria-describedby={p.describedBy}
       className={inputClass}
       autoFocus={p.autoFocus}
       value={p.value}
@@ -163,6 +207,7 @@ export function RefSelect(p: EditorProps) {
       <input
         ref={field}
         aria-label={p.label}
+        aria-describedby={p.describedBy}
         className={inputClass}
         autoFocus={p.autoFocus}
         list={id}

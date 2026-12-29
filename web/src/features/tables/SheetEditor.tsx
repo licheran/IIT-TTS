@@ -4,6 +4,7 @@ import { useRowMutations, useTableRows } from '@/api/hooks'
 import type { SheetDef } from '@/api/types'
 import { DataTable, type CellValue } from '@/components/DataTable'
 import { ErrorList } from '@/components/ErrorList'
+import { InfoTip } from '@/components/ui/info'
 import { buildColumns, emptyNeeds, referencedSheets } from './columns'
 import { EntryRow } from './EntryRow'
 import { LookupProvider } from './lookup'
@@ -36,6 +37,11 @@ export function SheetEditor({ datasetId, sheet, highlightKey }: Props) {
     [page.data?.rows],
   )
 
+  // A time column offers minute steps taken from the times it already holds.
+  const shown = columns.map((c) =>
+    c.kind === 'time' ? { ...c, options: rows.map((r) => String(r.values[c.id] ?? '')) } : c,
+  )
+
   if (page.isPending) return <p>Loading {sheet.label || sheet.name}…</p>
   if (page.isError)
     return (
@@ -60,6 +66,15 @@ export function SheetEditor({ datasetId, sheet, highlightKey }: Props) {
   return (
     <LookupProvider datasetId={datasetId}>
       <div className="flex flex-col gap-3">
+        <h2 className="flex items-center gap-2 text-base font-semibold">
+          {sheet.label || sheet.name}
+          {sheet.help && (
+            <InfoTip
+              about={`the ${sheet.label || sheet.name} table`}
+              info={{ help: sheet.help, facts: [] }}
+            />
+          )}
+        </h2>
         {problem && (
           <ErrorList
             title={problem.message}
@@ -74,14 +89,14 @@ export function SheetEditor({ datasetId, sheet, highlightKey }: Props) {
         )}
         <DataTable
           label={sheet.label || sheet.name}
-          columns={columns}
+          columns={shown}
           rows={rows}
           highlightKey={highlightKey}
           renderEntry={({ template }) => (
             <EntryRow
               key={sheet.name}
               label={sheet.label || sheet.name}
-              columns={columns}
+              columns={shown}
               template={template}
               hasActions
               onSubmit={(values) => guard(() => mutations.create.mutateAsync(values))}

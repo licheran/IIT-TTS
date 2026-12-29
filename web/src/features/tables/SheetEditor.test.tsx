@@ -16,6 +16,7 @@ const col = (over: Partial<ColumnDef>): ColumnDef => ({
   choices: [],
   label: '',
   stored_as: [],
+  help: '',
   ...over,
 })
 
@@ -267,4 +268,35 @@ test('an empty table says which earlier tables to fill first', async () => {
   expect(await screen.findByRole('note')).toHaveTextContent(
     'Fill Buildings first: Rooms refers to it.',
   )
+})
+
+test('the info icons explain a column and describe the entry field', async () => {
+  fakeApi({
+    'GET /datasets/1/tables/Rooms': roomRows,
+    'GET /datasets/1/tables/Buildings': buildingRows,
+  })
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <SheetEditor
+        datasetId={1}
+        sheet={{
+          ...rooms,
+          columns: [
+            col({ name: 'code', required: true, help: 'The unique name of this row.' }),
+            col({ name: 'capacity', kind: 'int', minimum: 0, help: 'How many the room seats.' }),
+          ],
+        }}
+      />
+    </QueryClientProvider>,
+  )
+  const user = userEvent.setup()
+  await screen.findByText('60')
+  expect(screen.getByLabelText('New capacity')).toHaveAccessibleDescription(
+    'How many the room seats. A whole number, 0 or more. Optional.',
+  )
+  await user.tab()
+  screen.getByRole('button', { name: 'About capacity' }).focus()
+  expect(await screen.findByRole('tooltip')).toHaveTextContent('How many the room seats.')
 })

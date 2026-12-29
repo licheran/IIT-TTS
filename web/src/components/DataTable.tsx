@@ -16,15 +16,19 @@ import {
   RefSelect,
   TagEditor,
   TextEditor,
+  TimeEditor,
   jsonProblem,
   type EditorProps,
 } from '@/components/editors'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/field'
+import { InfoTip, type FieldInfo } from '@/components/ui/info'
+import { normaliseTime, timeProblem } from '@/components/ui/time'
 import { cn } from '@/lib/utils'
 
 export type CellValue = string | number | boolean | null
-export type ColumnKind = 'text' | 'int' | 'bool' | 'choice' | 'ref' | 'multiref' | 'tags' | 'json'
+export type ColumnKind =
+  'text' | 'int' | 'bool' | 'choice' | 'ref' | 'multiref' | 'tags' | 'json' | 'time'
 
 export interface DataColumn {
   id: string
@@ -33,6 +37,10 @@ export interface DataColumn {
   width?: number
   readOnly?: boolean
   required?: boolean
+  /** For a time: the column whose time this one must be later than. */
+  after?: string
+  /** What the column's info icon says. */
+  info?: FieldInfo
   options?: string[]
   /** The value a new row starts with (only used for true/false columns). */
   defaultValue?: CellValue
@@ -76,11 +84,33 @@ export function parseDraft(draft: string, kind: ColumnKind): CellValue {
     if (!Number.isInteger(n)) throw new Error(`"${draft}" is not a whole number`)
     return n
   }
+  if (kind === 'time') {
+    const time = normaliseTime(draft)
+    if (time === null) throw new Error(timeProblem(draft))
+    return time
+  }
   if (kind === 'json') {
     const problem = jsonProblem(draft)
     if (problem) throw new Error(`Not valid JSON: ${problem}`)
   }
   return draft
+}
+
+/** What is wrong between the cells of one row, or null: a time that is not after its start. */
+export function orderProblem(
+  columns: DataColumn[],
+  values: Record<string, CellValue | undefined>,
+): string | null {
+  for (const column of columns) {
+    const later = values[column.id]
+    const earlier = column.after ? values[column.after] : undefined
+    if (typeof later === 'string' && typeof earlier === 'string') {
+      // `HH:MM` text sorts as the times do.
+      const [a, b] = [normaliseTime(earlier), normaliseTime(later)]
+      if (a && b && b <= a) return `${column.header} (${b}) must be after ${column.after} (${a})`
+    }
+  }
+  return null
 }
 
 export const POPOVER_KINDS: ColumnKind[] = ['multiref', 'tags', 'json']
@@ -109,6 +139,8 @@ export function EditorFor({
       return <TagEditor {...shared} />
     case 'json':
       return <JsonEditor {...shared} />
+    case 'time':
+      return <TimeEditor {...shared} />
     default:
       return <TextEditor {...shared} />
   }
@@ -213,7 +245,13 @@ export function DataTable({
       setError(e instanceof Error ? e.message : String(e))
       return
     }
-    const current = rows.find((r) => r.key === editing.key)?.values[column.id] ?? null
+    const row = rows.find((r) => r.key === editing.key)
+    const current = row?.values[column.id] ?? null
+    const order = orderProblem(columns, { ...row?.values, [column.id]: value })
+    if (order && value !== current) {
+      setError(order)
+      return
+    }
     // Close the editor at once: the caller shows the new value while the server checks it. If the
     // server refuses, the editor opens again with the draft and the message.
     finishing.current = true
@@ -334,13 +372,14 @@ export function DataTable({
                 <div
                   key={header.id}
                   role="columnheader"
+                  aria-label={column.header}
                   aria-sort={
                     sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : 'none'
                   }
-                  className="min-w-0 border-r border-neutral-200 [contain:inline-size] last:border-r-0"
+                  className="flex min-w-0 items-center border-r border-neutral-200 pr-1 [contain:inline-size] last:border-r-0"
                 >
                   <button
-                    className="flex h-full w-full items-center gap-1 px-2 py-1.5 text-left"
+                    className="flex h-full min-w-0 flex-1 items-center gap-1 px-2 py-1.5 text-left"
                     onClick={header.column.getToggleSortingHandler()}
                   >
                     <span className="truncate">
@@ -349,6 +388,7 @@ export function DataTable({
                     </span>
                     <span aria-hidden>{sorted === 'asc' ? '▲' : sorted === 'desc' ? '▼' : ''}</span>
                   </button>
+                  {column.info && <InfoTip about={column.header} info={column.info} />}
                 </div>
               )
             })}

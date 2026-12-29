@@ -13,7 +13,7 @@ When a resource (a teacher, a room, a group) **cannot** be used, or had better n
 | `resource` | The code of any resource: a teacher, room, group and so on. | text | yes | — | a code from [Universities](Universities.md), [Levels](Levels.md), [Programmes](Programmes.md), [Groups](Groups.md), [Teachers](Teachers.md), [Campuses](Campuses.md), [Buildings](Buildings.md), [Rooms](Rooms.md) |
 | `day` | The day. | text | yes | — | a code from [Days](Days.md) |
 | `period` | The period, or `*` for the whole day. | text | yes | — | a code from [Periods](Periods.md); or `*` for every period of the day |
-| `status` | `unavailable` is a rule that always holds. `avoid` is a preference. | text | yes | — | one of `unavailable`, `avoid` |
+| `status` | Whether the resource cannot be used (unavailable) or had better not be (avoid). `unavailable` is a rule that always holds. `avoid` is a preference. | text | yes | — | one of `unavailable`, `avoid` |
 
 ## Rules
 

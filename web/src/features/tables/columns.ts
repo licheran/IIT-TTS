@@ -6,6 +6,29 @@ export function referencedSheets(sheet: SheetDef): string[] {
   return [...new Set(sheet.columns.flatMap((c) => c.refs))]
 }
 
+/** What the info icon of a column says besides its help: format, need, default, source. */
+export function factsOf(column: ColumnDef): string[] {
+  const facts: string[] = []
+  const format: Partial<Record<ColumnDef['kind'], string>> = {
+    int: column.minimum == null ? 'A whole number.' : `A whole number, ${column.minimum} or more.`,
+    bool: 'True or false.',
+    time: 'A time as HH:MM, 24-hour, for example 09:30.',
+    list: 'A list, separated by ;',
+    pairs: 'key=value pairs, separated by ;',
+    json: 'JSON.',
+    selector: 'A selector, for example type:StudentGroup.',
+  }
+  if (column.choices.length > 0) facts.push(`One of: ${column.choices.join(', ')}.`)
+  else if (format[column.kind]) facts.push(format[column.kind]!)
+  if (column.required) facts.push('Required.')
+  else if (column.required_when)
+    facts.push(`Required when ${column.required_when[0]} is ${column.required_when[1]}.`)
+  else facts.push('Optional.')
+  if (column.default != null) facts.push(`Default: ${String(column.default)}.`)
+  if (column.refs.length > 0) facts.push(`From: ${column.refs.join(', ')}.`)
+  return facts
+}
+
 /**
  * The earlier tables a sheet needs that are still empty: for each required column that refers to
  * other sheets, those sheets when none of them has a row yet.
@@ -25,6 +48,7 @@ export function kindOf(column: ColumnDef | undefined): DataColumn['kind'] {
   if (column.choices.length > 0) return 'choice'
   if (column.kind === 'bool') return 'bool'
   if (column.kind === 'int') return 'int'
+  if (column.kind === 'time') return 'time'
   if (column.kind === 'pairs') return 'tags'
   if (column.kind === 'json') return 'json'
   if (column.refs.length > 0) return column.kind === 'list' ? 'multiref' : 'ref'
@@ -59,6 +83,8 @@ export function buildColumns(
       header: labels[header] || def?.label || header,
       kind,
       required: def?.required ?? false,
+      after: def?.after ?? undefined,
+      info: def?.help ? { help: def.help, facts: factsOf(def) } : undefined,
       defaultValue: def?.default ?? null,
       lookup: lookupOf(def),
       optionNames: kind === 'ref' || kind === 'multiref' ? Object.fromEntries(names) : undefined,

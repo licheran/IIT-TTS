@@ -596,6 +596,8 @@ export interface components {
             choices: string[];
             /** Minimum */
             minimum?: number | null;
+            /** After */
+            after?: string | null;
             /** Default */
             default?: string | number | boolean | null;
             /** Expands To */
@@ -615,6 +617,11 @@ export interface components {
                 string,
                 string
             ][];
+            /**
+             * Help
+             * @default
+             */
+            help: string;
         };
         /** DatasetCreate */
         DatasetCreate: {
@@ -1144,6 +1151,11 @@ export interface components {
              * @default
              */
             section: string;
+            /**
+             * Help
+             * @default
+             */
+            help: string;
         };
         /** TablePage */
         TablePage: {

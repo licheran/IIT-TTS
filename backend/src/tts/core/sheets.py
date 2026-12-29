@@ -13,6 +13,7 @@ of that row it fills. Fields understood by every target:
 - `attr:<name>` and `tag:<key>`: one attribute or tag held in its own column
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Literal
 
@@ -78,11 +79,15 @@ class ColumnDef(_Frozen):
     allow_star: bool = False
     choices: tuple[str, ...] = ()
     minimum: int | None = None
+    # For a time: the column whose time this one must be later than, on the same row.
+    after: str | None = None
     default: str | int | bool | None = None
     expands_to: str | None = None
     derive: str | None = None
     label: str = ""
     stored_as: tuple[tuple[str, str], ...] = ()
+    # One plain sentence saying what the value means, for the person filling it in.
+    help: str = ""
 
     def to_stored(self, value: str) -> str:
         """The value the core model keeps for a workbook value."""
@@ -141,6 +146,8 @@ class SheetDef(_Frozen):
     label: str = ""
     # The group of tables the sheet belongs to, as the application shows it (blank for none).
     section: str = ""
+    # One plain sentence saying what the table holds.
+    help: str = ""
 
     def column(self, name: str) -> ColumnDef | None:
         return next((c for c in self.columns if c.name == name), None)
@@ -153,6 +160,27 @@ class SheetDef(_Frozen):
     @property
     def required_columns(self) -> tuple[str, ...]:
         return tuple(c.name for c in self.columns if c.required)
+
+
+def with_help(
+    sheets: tuple[SheetDef, ...], texts: Mapping[str, tuple[str, Mapping[str, str]]]
+) -> tuple[SheetDef, ...]:
+    """The sheets with their help sentences filled in from a preset's texts."""
+    out = []
+    for sheet in sheets:
+        what, columns = texts.get(sheet.name, ("", {}))
+        out.append(
+            sheet.model_copy(
+                update={
+                    "help": what,
+                    "columns": tuple(
+                        c.model_copy(update={"help": columns.get(c.name, "")})
+                        for c in sheet.columns
+                    ),
+                }
+            )
+        )
+    return tuple(out)
 
 
 class Preset(_Frozen):

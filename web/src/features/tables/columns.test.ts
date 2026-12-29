@@ -12,6 +12,7 @@ const col = (over: Partial<ColumnDef>): ColumnDef => ({
   choices: [],
   label: '',
   stored_as: [],
+  help: '',
   ...over,
 })
 

@@ -14,7 +14,7 @@ Your timetable rules beyond the ones that always hold. Each row is one rule, har
 | `type` | Which kind of rule: one of the catalogue types (for example `max_gaps`). | text | yes | — | — |
 | `scope` | Whom or what the rule covers, as a selector (for example `type:StudentGroup`). | selector | yes | — | — |
 | `params` | Settings of the rule, as JSON (for example `{"max": 2, "per": "day"}`). | JSON | no | — | — |
-| `hard` | True: the rule **must** hold. False: it is a preference. | true/false | no | true | — |
+| `hard` | Whether the rule must hold, or is only preferred and scored. True: the rule **must** hold. False: it is a preference. | true/false | no | true | — |
 | `weight` | How much a broken soft rule costs. Ignored when `hard` is true. | whole number ≥ 0 | no | `1` | — |
 | `active` | Untick to switch the rule off without deleting it. | true/false | no | true | — |
 
