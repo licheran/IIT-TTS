@@ -1139,6 +1139,11 @@ export interface components {
              * @default
              */
             label: string;
+            /**
+             * Section
+             * @default
+             */
+            section: string;
         };
         /** TablePage */
         TablePage: {

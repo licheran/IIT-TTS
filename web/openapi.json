@@ -3157,6 +3157,11 @@
             "type": "string",
             "title": "Label",
             "default": ""
+          },
+          "section": {
+            "type": "string",
+            "title": "Section",
+            "default": ""
           }
         },
         "additionalProperties": false,

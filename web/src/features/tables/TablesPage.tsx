@@ -7,6 +7,14 @@ import { SheetEditor } from './SheetEditor'
 /** The tab that shows a configured dataset's sessions: the solver's output, not a sheet. */
 export const ACTIVITIES_TAB = 'Activities'
 
+function SectionLabel({ children }: { children: string }) {
+  return (
+    <span className="flex w-40 items-center text-xs font-semibold text-neutral-600 uppercase">
+      {children}
+    </span>
+  )
+}
+
 /** One tab per sheet of the preset, taken from the dataset's schema. */
 export function TablesPage({ datasetId }: { datasetId: number }) {
   const schema = useSchema(datasetId)
@@ -25,25 +33,43 @@ export function TablesPage({ datasetId }: { datasetId: number }) {
     return first ? <Navigate to={`/datasets/${datasetId}/tables/${first.name}`} replace /> : null
   }
 
+  const activities = configured && (
+    <NavTab to={`/datasets/${datasetId}/tables/${ACTIVITIES_TAB}`} aria-selected={showSessions}>
+      Activities
+    </NavTab>
+  )
+  // One row per section, in the order the preset gives; a preset without sections has one row.
+  const rows = sheets.reduce<{ section: string; sheets: typeof sheets }[]>((found, s) => {
+    const last = found.at(-1)
+    if (last && (last.section === s.section || !s.section)) last.sheets.push(s)
+    else found.push({ section: s.section, sheets: [s] })
+    return found
+  }, [])
+  const sectioned = rows.some((r) => r.section)
+
   return (
     <div className="flex flex-col gap-3">
-      <nav aria-label="Tables" role="tablist" className="flex flex-wrap gap-1">
-        {sheets.map((s) => (
-          <NavTab
-            key={s.name}
-            to={`/datasets/${datasetId}/tables/${s.name}`}
-            aria-selected={s.name === current?.name}
-          >
-            {s.label || s.name}
-          </NavTab>
+      <nav aria-label="Tables" role="tablist" className="flex flex-col gap-1">
+        {rows.map((row, i) => (
+          <div key={row.section || i} role="presentation" className="flex flex-wrap gap-1">
+            {sectioned && <SectionLabel>{row.section}</SectionLabel>}
+            {row.sheets.map((s) => (
+              <NavTab
+                key={s.name}
+                to={`/datasets/${datasetId}/tables/${s.name}`}
+                aria-selected={s.name === current?.name}
+              >
+                {s.label || s.name}
+              </NavTab>
+            ))}
+            {!sectioned && activities}
+          </div>
         ))}
-        {configured && (
-          <NavTab
-            to={`/datasets/${datasetId}/tables/${ACTIVITIES_TAB}`}
-            aria-selected={showSessions}
-          >
-            Activities
-          </NavTab>
+        {sectioned && activities && (
+          <div role="presentation" className="flex flex-wrap gap-1">
+            <SectionLabel>Timetable</SectionLabel>
+            {activities}
+          </div>
         )}
       </nav>
       {showSessions && <SessionsPage datasetId={datasetId} />}

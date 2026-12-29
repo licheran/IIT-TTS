@@ -6,6 +6,19 @@ export function referencedSheets(sheet: SheetDef): string[] {
   return [...new Set(sheet.columns.flatMap((c) => c.refs))]
 }
 
+/**
+ * The earlier tables a sheet needs that are still empty: for each required column that refers to
+ * other sheets, those sheets when none of them has a row yet.
+ */
+export function emptyNeeds(sheet: SheetDef, options: Map<string, string[]>): string[] {
+  const needed = sheet.columns.flatMap((c) => {
+    const others = c.refs.filter((name) => name !== sheet.name)
+    const allEmpty = others.length > 0 && others.every((name) => options.get(name)?.length === 0)
+    return c.required && allEmpty ? others : []
+  })
+  return [...new Set(needed)]
+}
+
 /** The editor kind of a column, from the sheet definition (the UI hard-codes no column). */
 export function kindOf(column: ColumnDef | undefined): DataColumn['kind'] {
   if (!column) return 'text'

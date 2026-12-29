@@ -4,7 +4,7 @@ import { useRowMutations, useTableRows } from '@/api/hooks'
 import type { SheetDef } from '@/api/types'
 import { DataTable, type CellValue } from '@/components/DataTable'
 import { ErrorList } from '@/components/ErrorList'
-import { buildColumns, referencedSheets } from './columns'
+import { buildColumns, emptyNeeds, referencedSheets } from './columns'
 import { EntryRow } from './EntryRow'
 import { LookupProvider } from './lookup'
 import { useRefNames, useRefOptions } from './useRefOptions'
@@ -44,6 +44,8 @@ export function SheetEditor({ datasetId, sheet, highlightKey }: Props) {
       </p>
     )
 
+  const missing = rows.length === 0 ? emptyNeeds(sheet, options) : []
+
   const guard = async <T,>(run: () => Promise<T>): Promise<T> => {
     try {
       const result = await run()
@@ -63,6 +65,12 @@ export function SheetEditor({ datasetId, sheet, highlightKey }: Props) {
             title={problem.message}
             errors={problem.details.length ? problem.details : [{ message: problem.message }]}
           />
+        )}
+        {missing.length > 0 && (
+          <p role="note" className="text-sm text-neutral-700">
+            Fill {missing.join(' or ')} first: {sheet.label || sheet.name} refers to{' '}
+            {missing.length === 1 ? 'it' : 'them'}.
+          </p>
         )}
         <DataTable
           label={sheet.label || sheet.name}

@@ -25,10 +25,11 @@ export function useRefOptions(datasetId: number, sheets: string[]): Map<string, 
   return useMemo(() => {
     const map = new Map<string, string[]>()
     results.forEach((result, i) => {
-      const rows = result.data?.rows ?? []
+      // A sheet that has not loaded yet has no entry, which is not the same as being empty.
+      if (!result.data) return
       map.set(
         sheets[i]!,
-        rows.map((r) => String(r.values.code ?? r.key)),
+        result.data.rows.map((r) => String(r.values.code ?? r.key)),
       )
     })
     return map

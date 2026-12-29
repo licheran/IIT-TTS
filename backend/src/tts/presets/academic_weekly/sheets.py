@@ -395,6 +395,17 @@ _V2_SESSION = SheetDef(
 )
 
 
+# The tables of version 2 by section, in the order they can be filled: a sheet refers only to
+# itself or to earlier ones.
+V2_SECTIONS = (
+    ("Time", ("Days", "Periods", "StartPatterns")),
+    ("Places", (CAMPUSES, BUILDINGS, ROOMS)),
+    ("Academic structure", (UNIVERSITIES, PROGRAMMES, LEVELS, MODULES, GROUPS)),
+    ("Teaching", (SESSION_TYPES, SESSION, TEACHERS)),
+    ("Rules", ("Availability", "Constraints")),
+)
+
+
 def _v2_sheets() -> tuple[SheetDef, ...]:
     """The sheets of format version 2, in the order of spec 03 section 2a."""
     by_name = {s.name: s for s in SHEETS}
@@ -405,13 +416,11 @@ def _v2_sheets() -> tuple[SheetDef, ...]:
     by_name[MODULES] = _V2_MODULES
     by_name[SESSION_TYPES] = _V2_SESSION_TYPES
     by_name[SESSION] = _V2_SESSION
-    # The order the tables can be filled in: a sheet refers only to itself or to earlier ones.
-    order = (
-        "_meta", "Days", "Periods", "StartPatterns", CAMPUSES, BUILDINGS, ROOMS, UNIVERSITIES,
-        PROGRAMMES, LEVELS, MODULES, GROUPS, SESSION_TYPES, SESSION, TEACHERS, "Availability",
-        "Constraints",
-    )  # fmt: skip
-    return tuple(by_name[name] for name in order)
+    order = ("_meta", *(name for _, names in V2_SECTIONS for name in names))
+    section_of = {name: label for label, names in V2_SECTIONS for name in names}
+    return tuple(
+        by_name[name].model_copy(update={"section": section_of.get(name, "")}) for name in order
+    )
 
 
 SHEETS_V2: tuple[SheetDef, ...] = _v2_sheets()

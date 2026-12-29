@@ -242,3 +242,29 @@ test('Enter in the entry row does not open the grid cell editor', async () => {
   await user.keyboard('{Enter}')
   expect(screen.queryByLabelText('code of R1')).not.toBeInTheDocument()
 })
+
+test('an empty table says which earlier tables to fill first', async () => {
+  fakeApi({
+    'GET /datasets/1/tables/Rooms': { ...roomRows, total: 0, rows: [] },
+    'GET /datasets/1/tables/Buildings': { ...buildingRows, total: 0, rows: [] },
+  })
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <SheetEditor
+        datasetId={1}
+        sheet={{
+          ...rooms,
+          columns: [
+            col({ name: 'code', required: true }),
+            col({ name: 'building', required: true, refs: ['Buildings'] }),
+          ],
+        }}
+      />
+    </QueryClientProvider>,
+  )
+  expect(await screen.findByRole('note')).toHaveTextContent(
+    'Fill Buildings first: Rooms refers to it.',
+  )
+})

@@ -139,6 +139,8 @@ class SheetDef(_Frozen):
     hidden: bool = False
     import_only: bool = False
     label: str = ""
+    # The group of tables the sheet belongs to, as the application shows it (blank for none).
+    section: str = ""
 
     def column(self, name: str) -> ColumnDef | None:
         return next((c for c in self.columns if c.name == name), None)
