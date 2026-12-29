@@ -55,15 +55,13 @@ def test_the_workbook_holds_configuration_only() -> None:
         assert retired not in names
 
 
-def test_the_cli_solves_and_validates_the_configuration(tmp_path: Path) -> None:
-    assert runner.invoke(app, ["preflight", str(WORKBOOK)]).exit_code == 0
+def test_the_cli_refuses_to_solve_a_configuration(tmp_path: Path) -> None:
+    """A version 2 workbook cannot hold a timetable, so there is nothing `solve` could write."""
     solved = tmp_path / "solved.xlsx"
-    result = runner.invoke(
-        app,
-        ["solve", str(WORKBOOK), "--out", str(solved), "--time-limit", "120", "--workers", "4"],
-    )
-    assert result.exit_code == 0, result.output
-    assert "Verifier: 0 hard violation(s)" in result.output
+    result = runner.invoke(app, ["solve", str(WORKBOOK), "--out", str(solved)])
+    assert result.exit_code == 1, result.output
+    assert "web app" in result.output
+    assert not solved.exists()
 
 
 @pytest.fixture
@@ -128,3 +126,10 @@ def test_the_api_solves_the_configuration_and_keeps_an_edit_through_a_rebuild(
     assert exported.status_code == 200
     again = import_xlsx(io.BytesIO(exported.content))
     assert again.data is not None and again.data.dataset.kind == "configured"
+
+
+def test_the_cli_preflight_sees_the_sessions_a_configuration_makes() -> None:
+    """The command line derives the demands, as a run does, before it checks."""
+    result = runner.invoke(app, ["preflight", str(WORKBOOK)])
+    assert result.exit_code == 0, result.output
+    assert "nothing_to_schedule" not in result.output

@@ -6,6 +6,7 @@ from typing import Annotated
 
 import typer
 
+from tts.api.expansion import preflight_with_preset
 from tts.core.clashes import cross_clashes
 from tts.core.model import Dataset, Result, Violation
 from tts.core.run import RunParams
@@ -24,7 +25,7 @@ from tts.io.fet_html import (
 from tts.io.importer import ImportOutcome
 from tts.io.tables import WorkbookData, WorkbookError
 from tts.io.workbook import export_xlsx, import_xlsx
-from tts.preflight.checks import Issue, run_preflight
+from tts.preflight.checks import Issue
 from tts.presets import labeller, with_defaults
 from tts.solver.decompose import solve_dataset
 from tts.solver.explain import explain
@@ -88,7 +89,7 @@ def _print_score(result: Score) -> None:
 
 def _preflight(command: str, dataset: Dataset) -> list[Issue]:
     """Run the pre-flight checks and print them. Exit with code 4 if any is an error."""
-    issues = run_preflight(dataset, labeller(dataset.preset))
+    issues = preflight_with_preset(dataset)
     for issue in issues:
         line = f"{issue.severity.upper()} {issue.kind}: {issue.message}"
         typer.echo(line, err=issue.severity == "error")
@@ -142,6 +143,8 @@ def solve(
 ) -> None:
     """Solve a workbook and write it back with an Assignments sheet.
 
+    Only for a hand-made dataset (format version 1); a configuration is solved in the web app.
+
     The pre-flight checks run first (see `tts preflight`); an error stops the solve. Every result
     is re-checked by the independent verifier. Exit codes: 0 a valid timetable was written, 1 the
     workbook could not be read or solved, 2 no timetable exists (or none was found in time),
@@ -149,6 +152,12 @@ def solve(
     When no timetable exists, the rules that conflict are named (the infeasibility explanation).
     """
     data = _report("solve", _read_workbook("solve", workbook))
+    if data.dataset.kind == "configured":
+        raise _fail(
+            "solve",
+            "this workbook is a configuration, which cannot hold a timetable. Import it in the "
+            "web app and start a run there.",
+        )
     whole = data.dataset  # written back in full, even when only one stage is solved
     if stage_scope is not None:
         try:

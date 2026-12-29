@@ -147,6 +147,8 @@ uv run tts preflight l6.local.xlsx
 
 Solve a workbook and write it back with an `Assignments` sheet.
 
+This works for a hand-made dataset (format version 1). A configured dataset (format version 2) holds configuration only, so there is nowhere to write its timetable: `solve` refuses it (exit 1). Import it in the web app and start a run there.
+
 ```
 tts solve <workbook> --out <file> [--time-limit SECONDS] [--workers N] [--seed K] [--stage SELECTOR]
 ```
@@ -171,7 +173,7 @@ The steps, in order:
 | Exit code | When |
 |---|---|
 | 0 | A valid timetable was written |
-| 1 | The workbook could not be read, or it declares a hard constraint the solver does not support yet |
+| 1 | The workbook could not be read, it is a configuration (format version 2), or it declares a hard constraint the solver does not support yet |
 | 2 | No timetable exists (`no result (infeasible): no timetable exists`), none was found within the time limit, or a usage error (missing input, unknown extension). When no timetable exists, an `Explanation:` line names the rules that conflict (see below) |
 | 3 | The solver's result broke a hard rule and was not written |
 | 4 | Pre-flight found an error; nothing was solved |
@@ -226,7 +228,7 @@ uv run tts validate l6-solved.local.xlsx
 
 ## Planned commands
 
-Later phases add commands and options as they land; this page is updated with each one. `tts solve`, `tts validate` and `tts preflight` read both workbook formats: a configured dataset (format version 2, configuration only) and a hand-made one (version 1). Template rows of a version 1 file are expanded once when it is read.
+Later phases add commands and options as they land; this page is updated with each one. `tts preflight` checks both workbook formats: a configured dataset (format version 2, configuration only) and a hand-made one (version 1). `tts solve` and `tts validate` need a hand-made one, because only it can hold a timetable. Template rows of a version 1 file are expanded once when it is read.
 
 ## `tts clashes`
 
