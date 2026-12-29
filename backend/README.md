@@ -50,6 +50,10 @@ The API (`tts.api`) exposes only `GET /health` so far, and the worker (`tts.work
 
 Allowed imports between packages are listed in [`CLAUDE.md`](CLAUDE.md) and enforced by `tests/unit/test_architecture.py`. The same test checks that `core`, `solver`, `expand` and `preflight` contain no academic vocabulary.
 
+## Upgrading a database
+
+The API and the worker migrate the database when they start. **Back up the database first.** Migration `0006` moves configured datasets to the University → Programme → Level hierarchy and splits a module that two programmes take into two; there is no way back. When something cannot be converted, it changes nothing, lists the problems and the services do not start: fix them with the previous version, then upgrade again. A programme that had no university or no level gets the placeholder `unassigned`. Solve again afterwards: stored runs keep the old codes.
+
 ## Checks
 
 ```bash

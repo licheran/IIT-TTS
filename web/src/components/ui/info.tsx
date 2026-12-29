@@ -1,4 +1,5 @@
 import { Tooltip } from 'radix-ui'
+import { memo } from 'react'
 
 export interface FieldInfo {
   /** One sentence saying what the value means. */
@@ -10,8 +11,11 @@ export interface FieldInfo {
 /** The whole text of a field's help, for `aria-describedby` and for tests. */
 export const infoText = (info: FieldInfo): string => [info.help, ...info.facts].join(' ')
 
-/** The small "i" that explains a field or a table. It opens on hover and on keyboard focus. */
-export function InfoTip({
+/**
+ * The small "i" that explains a field or a table. It opens on hover and on keyboard focus.
+ * Memoised: the table renders on every scroll frame, and its icons do not change.
+ */
+export const InfoTip = memo(function InfoTip({
   about,
   info,
   tabIndex,
@@ -51,4 +55,4 @@ export function InfoTip({
       </Tooltip.Root>
     </Tooltip.Provider>
   )
-}
+})
