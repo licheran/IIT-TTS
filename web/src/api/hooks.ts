@@ -164,6 +164,8 @@ export function useImport(id: number) {
       ),
     onSuccess: (result) => {
       if (result.ok) {
+        // The file may be of another format version, which has other tables and columns.
+        void client.invalidateQueries({ queryKey: keys.schema(id) })
         void client.invalidateQueries({ queryKey: keys.tables(id) })
         void client.invalidateQueries({ queryKey: keys.preflight(id) })
         void client.invalidateQueries({ queryKey: keys.planned(id) })

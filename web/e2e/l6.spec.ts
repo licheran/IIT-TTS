@@ -22,6 +22,9 @@ test('L6: import, edit a room, pre-flight, solve, view a grid and export it', as
 
   // Edit a room's capacity in the table.
   await page.getByRole('link', { name: 'Tables' }).click()
+  // The file is hand-made, so the tables of a configuration are gone without a reload.
+  await expect(page.getByRole('tab', { name: 'Rooms' })).toBeVisible()
+  await expect(page.getByRole('tab', { name: 'Session types' })).toHaveCount(0)
   await page.getByRole('tab', { name: 'Rooms' }).click()
   const firstRow = page.locator('[role=row][data-key]').first()
   await firstRow.locator('[data-column=capacity]').dblclick()
