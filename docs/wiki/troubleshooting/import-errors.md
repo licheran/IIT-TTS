@@ -133,13 +133,15 @@ These come from a version 2 file, or from editing the Session types, Modules, Se
 | `Session!R2C6 [max_groups]: expected integer ≥ 1, got "0"` | A Session setting with a value that is not allowed. `weekly` must also be 1 or more, and `teachers` 0 or more | Use a whole number in range, or leave the cell blank to take the session type's value |
 | `Session!R4C5 [room_type]: an online session cannot have a room type` | An online Session row (or a row of an online session type) names a room type | Clear `room_type`, or make the row `in_person` |
 | `Session!R2C5 [room_type]: required: the session is in person and neither the row nor session type "LEC" gives one` | An in-person Session row has no room type of its own, and its session type has none either (it is online) | Fill in `room_type` on the row |
-| `Modules!R1C7 [sessions]: unknown column` | An old version 2 file still has the `sessions` column of Modules. Sessions now have their own `Session` sheet | Delete the column, and add one row to the Session table for each session type the module had |
+| `Modules!R1C6 [sessions]: unknown column` | An old version 2 file still has the `sessions` column of Modules. Sessions now have their own `Session` sheet | Delete the column, and add one row to the Session table for each session type the module had |
 | `Modules!R2C3 [level]: required` | A module has no level. A module belongs to exactly one | Fill in `level` |
 | `Teachers!R2C3 [modules]: unknown code "NOPE"` | A teacher lists a module that does not exist | Correct the code |
 | `Teachers!R2C3 [modules]: "6BUIS019C:LAB": module "6BUIS019C" has no session type "LAB"` | A teacher is limited to a kind of session the module does not have | Add a Session row for that kind, or correct the kind |
-| `Groups!R2C5 [options]: module "6COSC020C" is not optional` | A group lists a mandatory module as an option. Every group of the programme takes a mandatory module anyway | Remove it from `options`, or tick `optional` on the module |
+| `Groups!R2C5 [options]: module "6COSC020C" is not optional` | A group lists a mandatory module as an option. Every group of the level takes a mandatory module anyway | Remove it from `options`, or tick `optional` on the module |
 | `Groups!R2C5 [options]: unknown code "NOPE"` | A group lists a module that does not exist | Correct the code |
-| `Groups!R2C3 [parent]: unknown code "L6 CS / G10"` | A group's parent is another group. In version 2 a group belongs to a programme | Give the programme's code |
+| `Groups!R2C3 [level]: unknown code "L6 CS / G10"` | The group's level is not in the Levels table (here another group's code). In version 2 a group belongs to a level | Give the level's code, for example `CS-L6` |
+| `Groups!R2C5 [options]: module "6COSC021C-SE" is at level "SE-L6", the group is at level "CS-L6"` | A group lists an option of another level | Remove it, or give the module of the group's own level |
+| `Programmes!R2C3 [university]: required` | A programme has no university | Fill in `university` |
 | `SessionTypes!R2C5 [room_type]: an online session cannot have a room type` | An online session type asks for a room type | Clear `room_type`, or make it `in_person` |
 | `SessionTypes!R2C5 [room_type]: required when delivery is "in_person"` | An in-person session type has no room type | Fill in `room_type`, or make it `online` |
 | `SessionTypes!R2C6 [max_groups]: expected integer ≥ 1, got "0"` | Zero groups per session | Use 1 or more, or leave it blank for all the groups in one session |

@@ -6,7 +6,7 @@ hands the raw sheets to the importer.
 """
 
 import zipfile
-from collections.abc import Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from io import BytesIO
 from pathlib import Path
 from typing import BinaryIO
@@ -19,7 +19,7 @@ from openpyxl.worksheet.datavalidation import DataValidation
 
 from tts.core.sheets import ColumnDef, Preset, SheetDef
 from tts.io.importer import ImportIssue, ImportOutcome, RawRow, RawSheet, import_raw
-from tts.io.tables import Table, WorkbookData, build_tables
+from tts.io.tables import Table, WorkbookData, build_tables, row_key
 from tts.presets import preset_for
 
 MAX_BYTES = 20 * 1024 * 1024  # spec 06 section 9
@@ -59,15 +59,29 @@ def write_xlsx(tables: Sequence[Table], dest: str | Path | BinaryIO, preset: Pre
             worksheet.column_dimensions[get_column_letter(at)].width = min(max(width + 2, 8), 48)
         sheet = sheets.get(table.name)
         if sheet is not None:
-            _add_dropdowns(worksheet, table, sheet)
+            _add_dropdowns(worksheet, table, sheet, _derived_codes(tables, sheets))
     workbook.save(dest)
 
 
-def _add_dropdowns(worksheet: object, table: Table, sheet: SheetDef) -> None:
+def _derived_codes(tables: Iterable[Table], sheets: Mapping[str, SheetDef]) -> dict[str, list[str]]:
+    """The codes of each sheet that derives them (`key_from`): it has no column to point at."""
+    codes: dict[str, list[str]] = {}
+    for table in tables:
+        sheet = sheets.get(table.name)
+        if sheet is not None and sheet.key_from:
+            codes[table.name] = [
+                row_key(sheet, dict(zip(table.headers, row, strict=True))) for row in table.rows
+            ]
+    return codes
+
+
+def _add_dropdowns(
+    worksheet: object, table: Table, sheet: SheetDef, derived: Mapping[str, list[str]]
+) -> None:
     last = len(table.rows) + 1 + _EXTRA_ROWS
     for at, header in enumerate(table.headers, start=1):
         column = sheet.column(header)
-        formula = None if column is None else _dropdown(column)
+        formula = None if column is None else _dropdown(column, derived)
         if formula is None:
             continue
         letter = get_column_letter(at)
@@ -82,15 +96,25 @@ def _add_dropdowns(worksheet: object, table: Table, sheet: SheetDef) -> None:
         worksheet.add_data_validation(validation)  # type: ignore[attr-defined]
 
 
-def _dropdown(column: ColumnDef) -> str | None:
+def _dropdown(column: ColumnDef, derived: Mapping[str, list[str]]) -> str | None:
     """The list-validation formula for a column, or None when a dropdown does not fit."""
     if column.choices:
         return '"' + ",".join(column.choices) + '"'
     if column.kind == "str" and len(column.refs) == 1:
         target = column.refs[0]
+        if target in derived:
+            return _literal_list(derived[target])
         # The codes of the target sheet: column A from row 2 down to the last filled row.
         return f"OFFSET({target}!$A$2,0,0,MAX(1,COUNTA({target}!$A:$A)-1),1)"
     return None
+
+
+def _literal_list(codes: list[str]) -> str | None:
+    """The codes written into the formula, or None when Excel's 255 characters cannot hold them."""
+    joined = ",".join(codes)
+    if not codes or len(joined) > 255 or any("," in c or '"' in c for c in codes):
+        return None
+    return f'"{joined}"'
 
 
 def import_xlsx(

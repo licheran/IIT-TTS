@@ -18,7 +18,7 @@ Code: `backend/src/tts/io/workbook.py`. The sheet definitions come from the pres
 10. **Atomic import.** Validate everything first and collect **all** errors. If there are any, import nothing.
 11. **Error format.** `<Sheet>!R<row>C<col> [<column>]: <message>`, for example `ActivityGroups!R12C2 [group]: unknown code "L6 SE / G12"`.
 12. **Round trip.** `export(import(wb)) == canonical(wb)`, and `import(export(ds)) == ds`.
-13. **Export extras.** Exported `.xlsx` files have frozen header rows, data-validation dropdowns on reference columns, and sheets in the order below.
+13. **Export extras.** Exported `.xlsx` files have frozen header rows, data-validation dropdowns on reference columns, and sheets in the order below. In version 2 that order is the order the tables can be filled in: a sheet refers only to itself or to sheets above it.
 
 ## 2. Sheets (`academic_weekly`, format_version 1: hand-made datasets)
 
@@ -74,19 +74,21 @@ Amended on 2026-09-30 (ADR-0007, Amendment 1) without a version bump: the `Sessi
 | `Days` | `code*`, `label`, `order*` |
 | `Periods` | `code*`, `start*`, `end*`, `order*`, `is_break` (default false) |
 | `StartPatterns` | `code*`, `duration*`, `start_periods*` (list of →Periods), `days` (list of →Days, default all) |
-| `Universities` | `code*`, `name`, `tags` |
-| `Levels` | `code*`, `name`, `university` (→Universities), `tags` |
-| `Programmes` | `code*`, `name`, `level` (→Levels), `tags` |
-| `Groups` | `code*`, `name`, `parent*` (→Programmes **only**), `size` (int ≥ 0), `options` (new: list of →Modules; the group's optional modules), `tags` |
-| `Teachers` | `code*`, `name`, `modules` (new: list of →Modules, or `module:KIND` to teach only that session kind), `max_hours` (new, amended in Phase 25: whole number ≥ 0, occupied periods per week; blank for no limit), `tags` |
 | `Campuses` | `code*`, `name`, `tags` |
 | `Buildings` | `code*`, `name`, `abbreviation`, `campus` (→Campuses), `tags` |
 | `Rooms` | `code*`, `name`, `building` (→Buildings), `capacity` (int ≥ 0), `room_type*`, `tags` |
+| `Universities` | `code*`, `name`, `tags` |
+| `Programmes` | `code*`, `name`, `university*` (changed: →Universities, the parent), `tags` |
+| `Levels` | `programme*` (changed: →Programmes, the parent), `level*` (for example `L6`), `name`, `tags` (there is no code column: the code is derived, see Hierarchy below) |
+| `Modules` | `code*`, `name`, `level*` (→Levels; exactly one), `optional` (bool, default false = mandatory), `tags` |
+| `Groups` | `code*`, `name`, `level*` (changed: →Levels, the parent), `size` (int ≥ 0), `options` (new: list of →Modules at the group's level; its optional modules), `tags` |
 | `SessionTypes` | `code*` (the kind, for example `LEC`), `name`, `start_pattern*` (→StartPatterns; it gives the length), `delivery` (`in_person`\|`online`, default `in_person`), `room_type` (required when in person, blank when online), `max_groups` (int ≥ 1; blank = all the module's groups in one session), `teachers` (int ≥ 0, default 1: teachers per session), `weekly` (int ≥ 1, default 1: sessions per week), `tags` |
-| `Modules` | `code*`, `name`, `level*` (→Levels; exactly one), `programmes` (list of →Programmes whose level is the module's level; blank = every programme at the level), `optional` (bool, default false = mandatory), `tags` |
 | `Session` | `module*` (→Modules), `session_type*` (→SessionTypes), `start_pattern` (→StartPatterns), `delivery` (`in_person`\|`online`), `room_type`, `max_groups` (int ≥ 1), `teachers` (int ≥ 0), `weekly` (int ≥ 1), `tags`. One row per module and session type; the pair (`module`, `session_type`) is the key. A blank cell takes the session type's value, see below |
+| `Teachers` | `code*`, `name`, `modules` (new: list of →Modules, or `module:KIND` to teach only that session kind), `max_hours` (new, amended in Phase 25: whole number ≥ 0, occupied periods per week; blank for no limit), `tags` |
 | `Availability` | `resource*` (any resource code), `day*` (→Days), `period*` (→Periods, or `*` for the whole day), `status*` (`unavailable`\|`avoid`) |
 | `Constraints` | `code*`, `type*` (catalogue type), `scope*` (selector), `params` (JSON object), `hard` (default true), `weight` (default 1), `active` (default true) |
+
+**Hierarchy** (ADR-0007, Amendment 3): University → Programme → Level → Module, and a group belongs to a level. Parents: Programme→University, Level→Programme, Group→Level, Building→Campus, Room→Building. A level belongs to one programme and a module to one level, so a module taught to two programmes is entered twice, with two codes. A level's code is derived as `<programme>-<level>` (`CS-L6`); other sheets refer to it by that code. Two rows that derive the same code are duplicates.
 
 Not in version 2: `Templates`, `Activities`, `ActivityGroups`, `ActivityTeachers`, `Pins`, `Assignments`. A file with one of them is refused (`<Sheet>: unknown sheet`).
 
@@ -97,13 +99,13 @@ Not in version 2: `Templates`, `Activities`, `ActivityGroups`, `ActivityTeachers
 - `tags` are added to the session's tags and win over the session type's and the module's, in the order session type, then module, then row.
 - A module with no `Session` rows makes no sessions. Pre-flight warns when groups take such a module (kind `configuration`, a warning): `module "6SENG005C" is taken by 11 groups but has no Session rows, so nothing is scheduled for it`. It is not an error.
 - A second row with the same (`module`, `session_type`) is an error.
-- The sheet comes after `Modules` in the workbook, because it refers to `Modules` and `SessionTypes`.
+- The sheet comes after `Modules` and `SessionTypes` in the workbook, because it refers to both.
 
 **`Teachers.max_hours`.** (Amendment 2 of ADR-0007 and ADR-0008: format version 2 is amended again, not bumped.) The most periods a teacher may be occupied in a week, counted in periods (one period is one hour in the L6 data). Blank means no limit. It becomes a hard `max_load` rule for that teacher, derived when a run is prepared (spec 04 §3).
 
 **`Teachers.modules`.** `6BUIS019C` means the teacher may take every session kind of that module; `6BUIS019C:TUT` means tutorials only. Several items are separated by `;`.
 
-**Who takes a module.** A mandatory module is taken by every group under its `programmes` (every programme of its level when blank). An optional module is taken only by the groups that list it in `options`.
+**Who takes a module.** A mandatory module is taken by every group of its level. An optional module is taken only by the groups of its level that list it in `options`.
 
 **Blocks and sessions.** For each module and session kind, the taking groups are split by the solver into `⌈groups / max_groups⌉` blocks of nearly equal size (10 groups with `max_groups` 3 give 3 + 3 + 2 + 2). Each block has `weekly` sessions a week, always with the same groups. The room must seat all the students of the block.
 
@@ -126,8 +128,11 @@ Version 2 adds:
 | Rule | Error example |
 |---|---|
 | Module without a level | `Modules!R4C3 [level]: required` |
-| Module programme at another level | `Modules!R4C4 [programmes]: programme "L5 CS" belongs to level "L5", not "L6"` |
-| Bad flag | `Modules!R4C5 [optional]: expected true or false, got "maybe"` |
+| Programme without a university | `Programmes!R3C3 [university]: required` |
+| Level repeated | `Levels!R9C2 [level]: duplicate "CS" + "L6" (first at R4)` |
+| Removed column in a version 2 file | `Modules!R1C4 [programmes]: unknown column`, `Groups!R1C3 [parent]: unknown column` |
+| Group at an unknown level | `Groups!R10C3 [level]: unknown code "CS-L7"` |
+| Bad flag | `Modules!R4C4 [optional]: expected true or false, got "maybe"` |
 | Session row for an unknown module | `Session!R4C1 [module]: unknown code "6SENG099C"` |
 | Session row for an unknown session type | `Session!R4C2 [session_type]: unknown code "LAB"` |
 | Session row repeated | `Session!R9C2 [session_type]: duplicate "6SENG005C" + "LEC" (first at R4)` |
@@ -137,10 +142,8 @@ Version 2 adds:
 | `Modules.sessions` column in a version 2 file | `Modules!R1C6 [sessions]: unknown column` |
 | Bad number | `Teachers!R9C4 [max_hours]: expected integer ≥ 0, got "-1"` |
 | Teacher for a kind the module lacks | `Teachers!R9C3 [modules]: "6SENG005C:LAB": module "6SENG005C" has no session type "LAB"` (checked against the module's `Session` rows) |
-| Group under a group | `Groups!R10C3 [parent]: unknown code "L6 CS / G1"` (a group's parent must be a programme, so a group's code is not one) |
 | Option that is not optional | `Groups!R10C5 [options]: module "6SENG005C" is not optional` |
-| Option at another level | `Groups!R10C5 [options]: module "5SENG001C" is at level "L5", the group is at level "L6"` |
-| Option not offered to the programme | `Groups!R10C5 [options]: module "6SENG012C" is not offered to programme "L6 CS"` |
+| Option at another level | `Groups!R10C5 [options]: module "5SENG001C" is at level "SE-L5", the group is at level "SE-L6"` |
 | Online session type with a room type | `SessionTypes!R3C5 [room_type]: an online session cannot have a room type` |
 | In-person session type without one | `SessionTypes!R3C5 [room_type]: required when delivery is "in_person"` |
 | Bad number | `SessionTypes!R3C6 [max_groups]: expected integer ≥ 1, got "0"` |
@@ -164,9 +167,12 @@ Version 2 example rows (from `tests/fixtures/l6-config/`, derived from the L6 fi
 ```
 SessionTypes:   LEC, Lecture, 2H, in_person, lab, 7, 1, 1,
 SessionTypes:   TUT, Tutorial, 2H, in_person, lab, 1, 1, 1,
-Modules:        6SENG005C, , L6, L6 SE, false,
+Universities:   UOW, ,
+Programmes:     SE, , UOW,
+Levels:         SE, L6, ,
+Modules:        6SENG005C, , SE-L6, false,
 Session:        6SENG005C, LEC, , , , 4, , ,
 Session:        6SENG005C, TUT, , , , , , ,
 Teachers:       HAWE, , 6SENG005C:LEC;6SENG005C:TUT, 18,
-Groups:         L6 SE / G1, , L6 SE, 30, ,
+Groups:         L6 SE / G1, , SE-L6, 30, ,
 ```

@@ -35,15 +35,15 @@ def test_the_workbook_is_what_the_script_writes() -> None:
 
 
 def test_the_session_table_derives_the_same_demands_as_the_inline_list_did() -> None:
-    """P24.3 regression: `expected_demands.json` was dumped from the version of this workbook that
-    kept each module's sessions in `Modules.sessions` (20 demands, 72 sessions)."""
+    """`expected_demands.json` holds what the workbook derives: 24 demands, 76 sessions since a
+    module has exactly one level (ADR-0007, Amendment 3)."""
     outcome = import_xlsx(WORKBOOK)
     assert outcome.data is not None
     made = derive_demands(outcome.data.dataset)
     derived = [json.loads(d.model_dump_json()) for d in made]
     expected = json.loads((HERE / "expected_demands.json").read_text(encoding="utf-8"))
     assert derived == expected
-    assert sum(d.blocks * d.repeat for d in made) == 72
+    assert sum(d.blocks * d.repeat for d in made) == 76
 
 
 def test_the_workbook_holds_configuration_only() -> None:

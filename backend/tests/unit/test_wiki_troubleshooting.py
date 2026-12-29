@@ -433,7 +433,7 @@ CASES: list[tuple[str, Callable[[Workbook], None], Path, str]] = [
         "v2 old sessions column",
         extra_column("Modules", "sessions"),
         CONFIG,
-        "Modules!R1C7 [sessions]: unknown column",
+        "Modules!R1C6 [sessions]: unknown column",
     ),
     (
         "v2 module without a level",
@@ -467,9 +467,22 @@ CASES: list[tuple[str, Callable[[Workbook], None], Path, str]] = [
     ),
     (
         "v2 group under a group",
-        setc("Groups", 2, "parent", "L6 CS / G10"),
+        setc("Groups", 2, "level", "L6 CS / G10"),
         CONFIG,
-        'Groups!R2C3 [parent]: unknown code "L6 CS / G10"',
+        'Groups!R2C3 [level]: unknown code "L6 CS / G10"',
+    ),
+    (
+        "v2 option at another level",
+        setc("Groups", 2, "options", "6COSC021C-SE"),
+        CONFIG,
+        'Groups!R2C5 [options]: module "6COSC021C-SE" is at level "SE-L6", '
+        'the group is at level "CS-L6"',
+    ),
+    (
+        "v2 programme without a university",
+        setc("Programmes", 2, "university", None),
+        CONFIG,
+        "Programmes!R2C3 [university]: required",
     ),
     (
         "v2 online with a room type",

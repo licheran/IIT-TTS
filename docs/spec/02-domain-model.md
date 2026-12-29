@@ -122,7 +122,7 @@ A preset contains **no scheduling logic**.
 | Academic phrase | Core expression |
 |---|---|
 | "Modules have session kinds such as LEC and TUT" | One demand per row of the `Session` table (module and session kind); a blank cell of the row takes the session type's value |
-| "Every group takes the mandatory modules of its level and degree, and its own optional ones" | The demand's participants: for a mandatory module, every group under the module's programmes at the module's level; for an optional module, the groups that list it in `Groups.options` |
+| "Every group takes the mandatory modules of its level and degree, and its own optional ones" | The demand's participants: for a mandatory module, every group of the module's level; for an optional module, the groups of that level that list it in `Groups.options` |
 | "At most 3 groups in a tutorial" | `max_participants = 3` (`max_groups` of the session type, or the module's `Session` row) |
 | "Twice a week" | `repeat = 2` (`weekly`). A block keeps the same groups both times |
 | "Taught by one of the module's teachers" | A pooled Teacher requirement (count `teachers`), filter `code:` followed by the teachers whose `modules` column lists this module (or `module:KIND`) |
@@ -130,4 +130,4 @@ A preset contains **no scheduling logic**.
 | "Online session" | `delivery=online`, no Room requirement |
 | "The user moved a tutorial to Wednesday" | A declared event of the demand with the block's groups as fixed resources and a pin on the day |
 
-In version 2 a group's parent is always a programme (no subgroups). A module belongs to exactly one level and is mandatory or optional (one flag per module).
+In version 2 the hierarchy differs from the table above (ADR-0007, Amendment 3): a Programme's parent is a University, a Level's parent is a Programme, and a StudentGroup's parent is always a Level (no subgroups). A level belongs to one programme, and its code is `<programme>-<level>`. A module belongs to exactly one level and is mandatory or optional (one flag per module).

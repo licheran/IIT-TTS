@@ -118,3 +118,17 @@ Decided by the user after Phase 23; built in Phase 24 (`docs/plan/phase-24-sessi
 - **Amendment 2 (2026-10-09):** `Teachers.max_hours` (a weekly cap in periods) is added to the version 2 `Teachers` sheet in the same way, for Phase 25 (ADR-0008).
 - **Why:** the inline list is a small language inside one cell: no dropdowns, errors that point at a whole string, and no sorting or filtering. A table gives each setting its own checked cell.
 
+
+## Amendment 3 (2026-12-29, approved): University → Programme → Level → Module
+
+Decided by the user on 2026-10-12 and approved as written on 2026-12-29; built in Phase 28 (`docs/plan/phase-28-guided-entry.md`).
+
+- Version 2 parents become Programme → University, Level → Programme and Group → Level. Before, a Level sat above its Programmes and a Group under a Programme. This replaces points 3 and 4 of the Context above.
+- **One level per module, one programme per level.** A module taught to two programmes is entered twice, with two codes, so their groups never share a session of it. `Modules.programmes` is removed.
+- `Levels` has `programme` and `level` and no `code` column: the code is `<programme>-<level>`.
+- `Programmes.university` is required.
+- `Groups.parent` is replaced by `Groups.level`.
+- The sheets are ordered so that each refers only to itself or to sheets above it, and are shown in sections (Time, Places, Academic structure, Teaching, Rules).
+- A mandatory module is taken by every group of its level.
+- Format version 2 is **amended, not bumped**. A database migration converts stored datasets. Version 1 is unchanged.
+- **Cost:** a module shared by two programmes is maintained twice, and joint sessions across programmes are no longer possible for it.

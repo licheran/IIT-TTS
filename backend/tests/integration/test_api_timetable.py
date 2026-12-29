@@ -77,7 +77,7 @@ def test_the_table_lists_the_current_runs_sessions_with_their_groups_teachers_an
         "M1-LEC-01", "M1-TUT-01", "M1-TUT-02", "M1-TUT-03", "M2-TUT-01", "M3-LEC-01",
     ]  # fmt: skip
     lecture = row(client, dataset_id, "M1-LEC-01")
-    assert lecture["groups"] == ["P1/G1", "P1/G2", "P2/G1"]
+    assert lecture["groups"] == ["P1/G1", "P1/G2", "P1/G3"]
     assert lecture["teachers"] == ["T1"] and len(lecture["rooms"]) == 1
     assert lecture["edited"] == []
 

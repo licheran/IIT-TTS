@@ -51,10 +51,10 @@ test('several modules are picked from the lookup for a teacher', async ({ page }
   const drawer = page.getByRole('dialog', { name: 'New modules' })
   await expect(drawer).toBeVisible()
   await drawer.getByRole('row', { name: 'Choose 6COSC020C' }).click()
-  await drawer.getByRole('row', { name: 'Choose 6COSC021C' }).click()
+  await drawer.getByRole('row', { name: 'Choose 6COSC021C-CS' }).click()
   await expect(drawer).toBeVisible() // a list stays open for the next code
   await expect(page.getByRole('textbox', { name: 'New modules', exact: true })).toHaveValue(
-    '6COSC020C;6COSC021C',
+    '6COSC020C;6COSC021C-CS',
   )
   await expect(drawer.getByRole('row', { name: 'Choose 6COSC020C' })).toHaveAttribute(
     'aria-selected',
@@ -64,12 +64,12 @@ test('several modules are picked from the lookup for a teacher', async ({ page }
   // The first click again takes the code back out; Escape closes the drawer, not the entry row.
   await drawer.getByRole('row', { name: 'Choose 6COSC020C' }).click()
   await expect(page.getByRole('textbox', { name: 'New modules', exact: true })).toHaveValue(
-    '6COSC021C',
+    '6COSC021C-CS',
   )
   await page.keyboard.press('Escape')
   await expect(drawer).toBeHidden()
   await expect(page.getByRole('textbox', { name: 'New modules', exact: true })).toHaveValue(
-    '6COSC021C',
+    '6COSC021C-CS',
   )
   await expect(page.getByLabel('New code (required)')).toHaveValue('LOOK1')
 

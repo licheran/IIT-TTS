@@ -62,10 +62,22 @@ def test_version_two_holds_configuration_only() -> None:
     assert {s.name for s in SHEETS_V2} - {s.name for s in SHEETS} == {"SessionTypes", "Session"}
 
 
-def test_groups_hang_only_under_programmes_in_version_two() -> None:
-    groups = PRESET_V2.sheet("Groups")
-    assert groups is not None and groups.column("parent").refs == ("Programmes",)  # type: ignore[union-attr]
+def test_version_two_hangs_each_resource_under_the_one_above_it() -> None:
+    for sheet, column, target in (
+        ("Programmes", "university", "Universities"),
+        ("Levels", "programme", "Programmes"),
+        ("Groups", "level", "Levels"),
+    ):
+        found = PRESET_V2.sheet(sheet).column(column)  # type: ignore[union-attr]
+        assert found is not None and found.field == "parent" and found.required
+        assert found.refs == (target,)
     assert PRESET.sheet("Groups").column("parent").refs == ("Programmes", "Groups")  # type: ignore[union-attr]
+
+
+def test_a_level_has_no_code_column() -> None:
+    levels = PRESET_V2.sheet("Levels")
+    assert levels is not None and levels.column("code") is None
+    assert levels.key_from == ("programme", "level")
 
 
 def test_a_module_needs_a_level_and_a_session_type_needs_a_start_pattern() -> None:

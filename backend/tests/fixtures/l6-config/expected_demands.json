@@ -246,15 +246,14 @@
   "tags": []
  },
  {
-  "code": "6COSC021C-LEC",
+  "code": "6COSC021C-CS-LEC",
   "delivery": "in_person",
   "duration": 2,
   "kind": "LEC",
-  "max_participants": 3,
+  "max_participants": 2,
   "participants": [
    "L6 CS / G15",
-   "L6 CS / G16",
-   "L6 SE / G1"
+   "L6 CS / G16"
   ],
   "pooled": [
    {
@@ -278,20 +277,55 @@
     "resource_type": "Teacher"
    }
   ],
-  "reference": "6COSC021C",
+  "reference": "6COSC021C-CS",
   "repeat": 1,
   "start_pattern": "2H",
   "tags": []
  },
  {
-  "code": "6COSC021C-TUT",
+  "code": "6COSC021C-CS-TUT",
   "delivery": "in_person",
   "duration": 2,
   "kind": "TUT",
-  "max_participants": 3,
+  "max_participants": 2,
   "participants": [
    "L6 CS / G15",
-   "L6 CS / G16",
+   "L6 CS / G16"
+  ],
+  "pooled": [
+   {
+    "capacity_rule": {
+     "kind": "sum_of_fixed",
+     "resource_type": "StudentGroup"
+    },
+    "count": 1,
+    "filter": "tag:room_type=lab",
+    "ordinal": 0,
+    "resource_type": "Room"
+   },
+   {
+    "capacity_rule": {
+     "kind": "none",
+     "resource_type": null
+    },
+    "count": 1,
+    "filter": "code:PUBD,TOR",
+    "ordinal": 1,
+    "resource_type": "Teacher"
+   }
+  ],
+  "reference": "6COSC021C-CS",
+  "repeat": 1,
+  "start_pattern": "2H",
+  "tags": []
+ },
+ {
+  "code": "6COSC021C-SE-LEC",
+  "delivery": "in_person",
+  "duration": 2,
+  "kind": "LEC",
+  "max_participants": 1,
+  "participants": [
    "L6 SE / G1"
   ],
   "pooled": [
@@ -316,7 +350,43 @@
     "resource_type": "Teacher"
    }
   ],
-  "reference": "6COSC021C",
+  "reference": "6COSC021C-SE",
+  "repeat": 1,
+  "start_pattern": "2H",
+  "tags": []
+ },
+ {
+  "code": "6COSC021C-SE-TUT",
+  "delivery": "in_person",
+  "duration": 2,
+  "kind": "TUT",
+  "max_participants": 1,
+  "participants": [
+   "L6 SE / G1"
+  ],
+  "pooled": [
+   {
+    "capacity_rule": {
+     "kind": "sum_of_fixed",
+     "resource_type": "StudentGroup"
+    },
+    "count": 1,
+    "filter": "tag:room_type=lab",
+    "ordinal": 0,
+    "resource_type": "Room"
+   },
+   {
+    "capacity_rule": {
+     "kind": "none",
+     "resource_type": null
+    },
+    "count": 1,
+    "filter": "code:PUBD,TOR",
+    "ordinal": 1,
+    "resource_type": "Teacher"
+   }
+  ],
+  "reference": "6COSC021C-SE",
   "repeat": 1,
   "start_pattern": "2H",
   "tags": []
@@ -430,14 +500,86 @@
   "tags": []
  },
  {
-  "code": "6ELEN018C-LEC",
+  "code": "6ELEN018C-CS-LEC",
   "delivery": "in_person",
   "duration": 2,
   "kind": "LEC",
-  "max_participants": 3,
+  "max_participants": 2,
   "participants": [
    "L6 CS / G15",
-   "L6 CS / G16",
+   "L6 CS / G16"
+  ],
+  "pooled": [
+   {
+    "capacity_rule": {
+     "kind": "sum_of_fixed",
+     "resource_type": "StudentGroup"
+    },
+    "count": 1,
+    "filter": "tag:room_type=lab",
+    "ordinal": 0,
+    "resource_type": "Room"
+   },
+   {
+    "capacity_rule": {
+     "kind": "none",
+     "resource_type": null
+    },
+    "count": 1,
+    "filter": "code:SAHP",
+    "ordinal": 1,
+    "resource_type": "Teacher"
+   }
+  ],
+  "reference": "6ELEN018C-CS",
+  "repeat": 1,
+  "start_pattern": "2H",
+  "tags": []
+ },
+ {
+  "code": "6ELEN018C-CS-TUT",
+  "delivery": "in_person",
+  "duration": 2,
+  "kind": "TUT",
+  "max_participants": 2,
+  "participants": [
+   "L6 CS / G15",
+   "L6 CS / G16"
+  ],
+  "pooled": [
+   {
+    "capacity_rule": {
+     "kind": "sum_of_fixed",
+     "resource_type": "StudentGroup"
+    },
+    "count": 1,
+    "filter": "tag:room_type=lab",
+    "ordinal": 0,
+    "resource_type": "Room"
+   },
+   {
+    "capacity_rule": {
+     "kind": "none",
+     "resource_type": null
+    },
+    "count": 1,
+    "filter": "code:JAPA,SAHP",
+    "ordinal": 1,
+    "resource_type": "Teacher"
+   }
+  ],
+  "reference": "6ELEN018C-CS",
+  "repeat": 1,
+  "start_pattern": "2H",
+  "tags": []
+ },
+ {
+  "code": "6ELEN018C-SE-LEC",
+  "delivery": "in_person",
+  "duration": 2,
+  "kind": "LEC",
+  "max_participants": 1,
+  "participants": [
    "L6 SE / G1"
   ],
   "pooled": [
@@ -462,20 +604,18 @@
     "resource_type": "Teacher"
    }
   ],
-  "reference": "6ELEN018C",
+  "reference": "6ELEN018C-SE",
   "repeat": 1,
   "start_pattern": "2H",
   "tags": []
  },
  {
-  "code": "6ELEN018C-TUT",
+  "code": "6ELEN018C-SE-TUT",
   "delivery": "in_person",
   "duration": 2,
   "kind": "TUT",
-  "max_participants": 3,
+  "max_participants": 1,
   "participants": [
-   "L6 CS / G15",
-   "L6 CS / G16",
    "L6 SE / G1"
   ],
   "pooled": [
@@ -500,7 +640,7 @@
     "resource_type": "Teacher"
    }
   ],
-  "reference": "6ELEN018C",
+  "reference": "6ELEN018C-SE",
   "repeat": 1,
   "start_pattern": "2H",
   "tags": []

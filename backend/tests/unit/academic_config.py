@@ -1,9 +1,9 @@
 """Builders for a small configured academic dataset (format version 2), shared by tests.
 
-Level L6 has programmes P1 and P2 (P5 belongs to level L5). Modules: M1 (mandatory, LEC and TUT),
-M2 (optional, for P1, TUT) and M3 (mandatory, for P2, LEC), each session type a row of the `Session`
-sheet. Teacher T1 teaches M1, T2 teaches the tutorials of M1 and M2, T3 teaches M3. Group P1/G1
-takes the option M2.
+University U has programmes P1, P2 and P5, with the levels P1-L6, P2-L6 and P5-L5. Modules: M1
+(mandatory, LEC and TUT) and M2 (optional, TUT) at P1-L6, and M3 (mandatory, LEC) at P2-L6, each
+session type a row of the `Session` sheet. Teacher T1 teaches M1, T2 teaches the tutorials of M1
+and M2, T3 teaches M3. Group P1/G1 takes the option M2.
 """
 
 from datetime import time
@@ -20,7 +20,7 @@ def resource(
     )
 
 
-def module(code: str, level: str = "L6", **attrs):  # type: ignore[no-untyped-def]
+def module(code: str, level: str = "P1-L6", **attrs):  # type: ignore[no-untyped-def]
     return Reference(code=code, type=types.MODULE, attributes=(("level", level), *attrs.items()))
 
 
@@ -65,14 +65,17 @@ def with_sessions(ds: Dataset, module_code: str, *rows) -> Dataset:  # type: ign
 
 def dataset(**changes) -> Dataset:  # type: ignore[no-untyped-def]
     resources = [
-        resource("L6", types.LEVEL),
-        resource("L5", types.LEVEL),
-        resource("P1", types.PROGRAMME, "L6"),
-        resource("P2", types.PROGRAMME, "L6"),
-        resource("P5", types.PROGRAMME, "L5"),
-        resource("P1/G1", types.STUDENT_GROUP, "P1", 30, options="M2"),
-        resource("P1/G2", types.STUDENT_GROUP, "P1", 30),
-        resource("P2/G1", types.STUDENT_GROUP, "P2", 30),
+        resource("U", types.UNIVERSITY),
+        resource("P1", types.PROGRAMME, "U"),
+        resource("P2", types.PROGRAMME, "U"),
+        resource("P5", types.PROGRAMME, "U"),
+        resource("P1-L6", types.LEVEL, "P1", level="L6"),
+        resource("P2-L6", types.LEVEL, "P2", level="L6"),
+        resource("P5-L5", types.LEVEL, "P5", level="L5"),
+        resource("P1/G1", types.STUDENT_GROUP, "P1-L6", 30, options="M2"),
+        resource("P1/G2", types.STUDENT_GROUP, "P1-L6", 30),
+        resource("P1/G3", types.STUDENT_GROUP, "P1-L6", 30),
+        resource("P2/G1", types.STUDENT_GROUP, "P2-L6", 30),
         resource("T1", types.TEACHER, modules="M1"),
         resource("T2", types.TEACHER, modules="M1:TUT;M2"),
         resource("T3", types.TEACHER, modules="M3"),
@@ -81,8 +84,8 @@ def dataset(**changes) -> Dataset:  # type: ignore[no-untyped-def]
         session_type("LEC", max_groups=3),
         session_type("TUT", max_groups=1),
         module("M1"),
-        module("M2", optional=True, programmes="P1"),
-        module("M3", programmes="P2"),
+        module("M2", optional=True),
+        module("M3", level="P2-L6"),
         session("M1", "LEC"),
         session("M1", "TUT"),
         session("M2", "TUT"),

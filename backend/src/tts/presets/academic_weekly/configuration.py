@@ -2,7 +2,7 @@
 
 A configured academic dataset holds no activities. Its `Session` rows say which session types a
 module has (a blank setting takes the session type's), its teachers which modules they teach, its
-programmes which groups they contain, and its groups which optional modules they take. `demands`
+levels which groups they contain, and its groups which optional modules they take. `demands`
 turns that into the core's demands, one per Session row, and `configuration_issues` finds the
 mistakes the sheet columns cannot (an option that is not optional, a teacher for a session type the
 module lacks, ...).
@@ -69,18 +69,6 @@ class _Tables:
     def attribute(self, row: Reference | Resource, name: str) -> object:
         return dict(row.attributes).get(name)
 
-    def programmes_of(self, module: Reference) -> tuple[str, ...]:
-        """The programmes that take the module: the listed ones, else those at its level."""
-        listed = split_list(self.attribute(module, "programmes"))
-        if listed:
-            return listed
-        level = self.attribute(module, "level")
-        return tuple(r.code for r in self.by_type[types.PROGRAMME] if r.parent == level)
-
-    def level_of_group(self, group: Resource) -> str | None:
-        parent = self.resources.get(group.parent or "")
-        return parent.parent if parent is not None and parent.type == types.PROGRAMME else None
-
 
 def _setting(session_type: Reference, row: Reference, name: str, tables: _Tables) -> object:
     """The Session row's own value, else the session type's."""
@@ -111,13 +99,13 @@ def _teacher_pool(tables: _Tables, module: str, kind: str) -> tuple[str, ...]:
 
 
 def participants_of(tables: _Tables, module: Reference) -> tuple[str, ...]:
-    """The groups that take the module: every group of its programmes when it is mandatory, only
-    the groups that list it among their options when it is optional."""
-    programmes = set(tables.programmes_of(module))
+    """The groups that take the module: every group of its level when it is mandatory, only the
+    groups of the level that list it among their options when it is optional."""
+    level = tables.attribute(module, "level")
     optional = bool(tables.attribute(module, "optional"))
     found = []
     for group in tables.by_type[types.STUDENT_GROUP]:
-        if group.parent not in programmes:
+        if group.parent != level:
             continue
         if optional and module.code not in split_list(tables.attribute(group, "options")):
             continue
@@ -309,18 +297,6 @@ def _session_types(tables: _Tables, found: list[ConfigIssue]) -> None:
 
 def _modules(tables: _Tables, found: list[ConfigIssue]) -> None:
     for module in tables.modules.values():
-        level = tables.attribute(module, "level")
-        for code in split_list(tables.attribute(module, "programmes")):
-            programme = tables.resources.get(code)
-            if programme is not None and programme.parent != level:
-                found.append(
-                    ConfigIssue(
-                        "Modules",
-                        module.code,
-                        "programmes",
-                        f'programme "{code}" belongs to level "{programme.parent}", not "{level}"',
-                    )
-                )
         taken_by = participants_of(tables, module)
         if taken_by and not tables.sessions.get(module.code):
             found.append(
@@ -387,7 +363,7 @@ def _teachers(tables: _Tables, found: list[ConfigIssue]) -> None:
 
 def _groups(tables: _Tables, found: list[ConfigIssue]) -> None:
     for group in tables.by_type[types.STUDENT_GROUP]:
-        level = tables.level_of_group(group)
+        level = group.parent
         for code in split_list(tables.attribute(group, "options")):
             module = tables.modules.get(code)
             if module is None:
@@ -404,14 +380,5 @@ def _groups(tables: _Tables, found: list[ConfigIssue]) -> None:
                         "options",
                         f'module "{code}" is at level "{tables.attribute(module, "level")}", '
                         f'the group is at level "{level}"',
-                    )
-                )
-            elif group.parent not in tables.programmes_of(module):
-                found.append(
-                    ConfigIssue(
-                        "Groups",
-                        group.code,
-                        "options",
-                        f'module "{code}" is not offered to programme "{group.parent}"',
                     )
                 )

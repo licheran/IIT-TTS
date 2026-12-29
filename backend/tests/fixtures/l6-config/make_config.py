@@ -5,12 +5,16 @@ Usage (from `backend/`): `uv run python tests/fixtures/l6-config/make_config.py`
 The real L6 export gives the modules, groups, teachers and rooms. Its hand-made activities become
 configuration, and the solver makes the sessions again. The assumptions (also written to `_meta`):
 
+- one university, `UOW`; its programmes `CS` and `SE`, each with the level `L6` (`CS-L6`,
+  `SE-L6`), and the groups under their level;
+- a module has one level, so a module the real timetable taught to both programmes is entered
+  twice (`<module>-CS`, `<module>-SE`) and their groups no longer share its sessions;
 - a **session type** for each kind (LEC, TUT) with the settings most modules of that kind share;
   a module's Session row fills only the cells that differ, for example `max_groups` 7;
 - the groups of a module and kind are the groups that attend any of its activities;
 - `max_groups` is the most groups any one of its activities had (a lecture shared by 7 groups
   gives 7), and `weekly` the most activities one group attends (1 in L6);
-- a module is **mandatory** when every group of its programmes takes it, **optional** otherwise,
+- a module is **mandatory** when every group of its level takes it, **optional** otherwise,
   and then each group that takes it lists it in `options`;
 - a teacher teaches the modules (or module and kind, `module:KIND`) they took in L6, and the
   solver chooses which of them takes each session: one teacher per session.
@@ -31,15 +35,25 @@ L6_EXPORT = HERE.parent / "l6" / "fet-groups-export.html"
 ASSUMPTIONS = (
     "L6 (SE and CS) written as configuration. Session types LEC and TUT hold the settings most "
     "modules share and a module overrides the rest. Groups per session and sessions per week "
-    "are the most the real activities had. A module is optional when a group of its programmes "
-    "does not take it. Teachers list the modules they taught; the solver chooses among them. "
+    "are the most the real activities had. The university UOW is an assumption. A module belongs "
+    "to one level, so a module both programmes take is entered once for each. A module is "
+    "optional when a group of its level does not take it. Teachers list the modules they "
+    "taught; the solver chooses among them. "
     "Group size 30, room capacities, room types and the break period are the assumptions of the "
     "L6 fixture."
 )
 
 
-def _settings(reference: Reference) -> dict[str, object]:
-    return dict(reference.attributes)
+UNIVERSITY = "UOW"
+
+
+def _programme(group: Resource) -> str:
+    """`CS` from the FET programme `L6 CS`."""
+    return str(group.parent).split()[-1]
+
+
+def _level(programme: str) -> str:
+    return f"{programme}-L6"
 
 
 def as_configuration(dataset: Dataset) -> Dataset:
@@ -50,6 +64,13 @@ def as_configuration(dataset: Dataset) -> Dataset:
         members[f.event].append(f.resource)
     room_of = {q.event: q.filter for q in dataset.pooled}
 
+    # A module both programmes take is one module for each of them.
+    spread: dict[str, set[str]] = defaultdict(set)
+    for e in dataset.events:
+        spread[str(e.reference)] |= {_programme(groups[r]) for r in members[e.code] if r in groups}
+    split = {module for module, programmes in spread.items() if len(programmes) > 1}
+    level_of: dict[str, str] = {}
+
     # What each (module, kind) looked like in the real timetable.
     shared: dict[tuple[str, str], int] = defaultdict(int)
     weekly: dict[tuple[str, str], Counter[str]] = defaultdict(Counter)
@@ -58,19 +79,26 @@ def as_configuration(dataset: Dataset) -> Dataset:
     online: dict[tuple[str, str], bool] = {}
     room_type: dict[tuple[str, str], str] = {}
     for e in dataset.events:
-        key = (str(e.reference), e.kind)
-        attending = [r for r in members[e.code] if kinds[r] == types.STUDENT_GROUP]
-        shared[key] = max(shared[key], len(attending))
-        for g in attending:
-            weekly[key][g] += 1
-        takers[key[0]] |= set(attending)
+        by_programme: dict[str, list[str]] = defaultdict(list)
         for r in members[e.code]:
-            if kinds[r] == types.TEACHER:
-                teachers[r].add(key)
-        online[key] = online.get(key, False) or e.delivery == types.ONLINE
-        wanted = room_of.get(e.code, "")
-        if wanted.startswith("tag:room_type="):
-            room_type[key] = wanted.removeprefix("tag:room_type=")
+            if kinds[r] == types.STUDENT_GROUP:
+                by_programme[_programme(groups[r])].append(r)
+        for programme, attending in sorted(by_programme.items()):
+            module = str(e.reference)
+            code = f"{module}-{programme}" if module in split else module
+            level_of[code] = _level(programme)
+            key = (code, e.kind)
+            shared[key] = max(shared[key], len(attending))
+            for g in attending:
+                weekly[key][g] += 1
+            takers[code] |= set(attending)
+            for r in members[e.code]:
+                if kinds[r] == types.TEACHER:
+                    teachers[r].add(key)
+            online[key] = online.get(key, False) or e.delivery == types.ONLINE
+            wanted = room_of.get(e.code, "")
+            if wanted.startswith("tag:room_type="):
+                room_type[key] = wanted.removeprefix("tag:room_type=")
 
     # The session type of each kind: the settings most modules of that kind share.
     by_kind: dict[str, list[tuple[str, str]]] = defaultdict(list)
@@ -93,16 +121,15 @@ def as_configuration(dataset: Dataset) -> Dataset:
         for kind, settings in base.items()
     ]
 
-    # Modules: one level, mandatory unless some group of its programmes does not take it.
-    programme_groups: dict[str, set[str]] = defaultdict(set)
+    # Modules: one level, mandatory unless some group of the level does not take it.
+    level_groups: dict[str, set[str]] = defaultdict(set)
     for g in groups.values():
-        programme_groups[str(g.parent)].add(g.code)
+        level_groups[_level(_programme(g))].add(g.code)
     modules: list[Reference] = []
     rows: list[Reference] = []
     optional: set[str] = set()
     for code in sorted(takers):
-        programmes = sorted({str(groups[g].parent) for g in takers[code]})
-        full = all(programme_groups[p] <= takers[code] for p in programmes)
+        full = level_groups[level_of[code]] <= takers[code]
         if not full:
             optional.add(code)
         for kind in sorted(base):
@@ -126,22 +153,39 @@ def as_configuration(dataset: Dataset) -> Dataset:
                 )
             )
         attributes: list[tuple[str, object]] = [
-            ("level", "L6"),
+            ("level", level_of[code]),
             ("optional", not full),
-            ("programmes", ";".join(programmes)),
         ]
         modules.append(Reference(code=code, type=types.MODULE, attributes=tuple(attributes)))
 
-    resources: list[Resource] = []
+    programmes = sorted({_programme(g) for g in groups.values()})
+    resources: list[Resource] = [Resource(code=UNIVERSITY, type=types.UNIVERSITY, name=UNIVERSITY)]
+    for programme in programmes:
+        resources.append(
+            Resource(code=programme, type=types.PROGRAMME, name=programme, parent=UNIVERSITY)
+        )
+        resources.append(
+            Resource(
+                code=_level(programme),
+                type=types.LEVEL,
+                parent=programme,
+                attributes=(("level", "L6"),),
+            )
+        )
     for r in dataset.resources:
+        if r.type in (types.LEVEL, types.PROGRAMME):
+            continue
         attributes = dict(r.attributes)
+        update: dict[str, object] = {}
         if r.type == types.STUDENT_GROUP:
             taken = sorted(m for m in optional if r.code in takers[m])
+            update["parent"] = _level(_programme(r))
             if taken:
                 attributes["options"] = ";".join(taken)
         if r.type == types.TEACHER:
             attributes["modules"] = ";".join(_teacher_modules(teachers[r.code], by_kind, shared))
-        resources.append(r.model_copy(update={"attributes": tuple(attributes.items())}))
+        update["attributes"] = tuple(attributes.items())
+        resources.append(r.model_copy(update=update))
 
     return dataset.model_copy(
         update={
@@ -151,7 +195,7 @@ def as_configuration(dataset: Dataset) -> Dataset:
             "pins": (),
             "templates": (),
             "demands": (),
-            "resources": tuple(resources),
+            "resources": tuple(sorted(resources, key=lambda r: r.code)),
             "references": tuple(sorted([*session_types, *modules, *rows], key=lambda x: x.code)),
         }
     )

@@ -35,10 +35,10 @@ def test_each_session_row_makes_one_demand() -> None:
     assert sorted(by_code(dataset())) == ["M1-LEC", "M1-TUT", "M2-TUT", "M3-LEC"]
 
 
-def test_a_mandatory_module_is_taken_by_every_group_of_its_programmes() -> None:
+def test_a_mandatory_module_is_taken_by_every_group_of_its_level() -> None:
     found = by_code(dataset())
-    assert found["M1-LEC"].participants == ("P1/G1", "P1/G2", "P2/G1")  # blank: every programme
-    assert found["M3-LEC"].participants == ("P2/G1",)  # limited to P2
+    assert found["M1-LEC"].participants == ("P1/G1", "P1/G2", "P1/G3")
+    assert found["M3-LEC"].participants == ("P2/G1",)  # the level of another programme
 
 
 def test_an_optional_module_is_taken_only_by_groups_that_list_it() -> None:
@@ -175,13 +175,6 @@ def test_a_sound_configuration_has_no_issue() -> None:
     assert issues(dataset()) == []
 
 
-def test_a_programme_at_another_level_is_reported() -> None:
-    ds = replaced(dataset(), "M1", programmes="P1;P5")
-    assert issues(ds) == [
-        ("Modules", "M1", "programmes", 'programme "P5" belongs to level "L5", not "L6"')
-    ]
-
-
 def test_a_module_taken_by_groups_but_without_rows_is_a_warning() -> None:
     ds = with_sessions(dataset(), "M3")
     (found,) = configuration_issues(ds)
@@ -192,7 +185,7 @@ def test_a_module_taken_by_groups_but_without_rows_is_a_warning() -> None:
 
 
 def test_a_module_nobody_takes_needs_no_rows() -> None:
-    ds = dataset(references=(*dataset().references, module("M6", level="L5")))
+    ds = dataset(references=(*dataset().references, module("M6", level="P5-L5")))
     assert issues(ds) == []
 
 
@@ -250,19 +243,29 @@ def test_an_option_at_another_level_is_reported() -> None:
     ds = dataset(
         references=(
             *dataset().references,
-            module("M5", level="L5", optional=True),
+            module("M5", level="P5-L5", optional=True),
         )
     )
     ds = replaced(ds, "P1/G2", options="M5")
     assert issues(ds) == [
-        ("Groups", "P1/G2", "options", 'module "M5" is at level "L5", the group is at level "L6"')
+        (
+            "Groups",
+            "P1/G2",
+            "options",
+            'module "M5" is at level "P5-L5", the group is at level "P1-L6"',
+        )
     ]
 
 
-def test_an_option_not_offered_to_the_groups_programme_is_reported() -> None:
-    ds = replaced(dataset(), "P2/G1", options="M2")  # M2 is offered to P1 only
+def test_an_option_of_another_programmes_level_is_reported() -> None:
+    ds = replaced(dataset(), "P2/G1", options="M2")  # M2 belongs to P1-L6
     assert issues(ds) == [
-        ("Groups", "P2/G1", "options", 'module "M2" is not offered to programme "P2"')
+        (
+            "Groups",
+            "P2/G1",
+            "options",
+            'module "M2" is at level "P1-L6", the group is at level "P2-L6"',
+        )
     ]
 
 

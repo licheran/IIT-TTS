@@ -95,8 +95,7 @@ def test_the_configuration_columns_round_trip_as_typed_cells() -> None:
     row = next(r for r in modules.iter_rows(min_row=2) if r[0].value == "M2")
     values = dict(zip(headers, (c.value for c in row), strict=True))
     assert values["optional"] is True
-    assert values["level"] == "L6"
-    assert values["programmes"] == "P1"
+    assert values["level"] == "P1-L6"
     types_ = workbook["SessionTypes"]
     headers = [c.value for c in types_[1]]
     row = next(r for r in types_.iter_rows(min_row=2) if r[0].value == "LEC")
@@ -112,18 +111,39 @@ def test_a_module_without_a_level_is_refused() -> None:
     assert messages(out) == ["Modules!R2C3 [level]: required"]
 
 
-def test_a_module_programme_at_another_level_is_refused() -> None:
+def test_the_levels_sheet_has_no_code_column_and_its_rows_name_the_code() -> None:
+    workbook = load_workbook(io.BytesIO(exported(dataset())))
+    assert [c.value for c in workbook["Levels"][1]] == ["programme", "level", "name", "tags"]
+    out = import_xlsx(exported(dataset()))
+    assert out.errors == () and out.data is not None
+    levels = {r.code: r.parent for r in out.data.dataset.resources if r.type == "Level"}
+    assert levels == {"P1-L6": "P1", "P2-L6": "P2", "P5-L5": "P5"}
+
+
+def test_the_dropdown_of_a_reference_to_levels_lists_the_derived_codes() -> None:
+    workbook = load_workbook(io.BytesIO(exported(dataset())))
+    formulas = {v.formula1 for v in workbook["Groups"].data_validations.dataValidation}
+    assert '"P1-L6,P2-L6,P5-L5"' in formulas
+
+
+def test_a_second_level_for_the_same_programme_and_name_is_refused() -> None:
+    def repeat(wb):  # type: ignore[no-untyped-def]
+        wb["Levels"].append(["P1", "L6", None, None])
+
+    out = edited(dataset(), repeat)
+    assert messages(out) == ['Levels!R5C2 [level]: duplicate "P1" + "L6" (first at R2)']
+
+
+def test_a_programme_without_a_university_is_refused() -> None:
     at: list[tuple[int, int]] = []
-    out = edited(dataset(), lambda wb: at.append(cell(wb, "Modules", "M1", "programmes", "P1;P5")))
+    out = edited(dataset(), lambda wb: at.append(cell(wb, "Programmes", "P2", "university", None)))
     row, col = at[0]
-    assert messages(out) == [
-        f'Modules!R{row}C{col} [programmes]: programme "P5" belongs to level "L5", not "L6"'
-    ]
+    assert messages(out) == [f"Programmes!R{row}C{col} [university]: required"]
 
 
 def test_a_version_two_file_has_a_session_sheet_and_no_sessions_column() -> None:
     workbook = load_workbook(io.BytesIO(exported(dataset())))
-    assert workbook.sheetnames.index("Session") == workbook.sheetnames.index("Modules") + 1
+    assert workbook.sheetnames.index("Session") > workbook.sheetnames.index("Modules")
     assert [c.value for c in workbook["Session"][1]] == [
         "module",
         "session_type",
@@ -247,9 +267,9 @@ def test_a_teacher_for_an_unknown_module_is_refused() -> None:
 
 def test_a_group_under_a_group_is_refused() -> None:
     at: list[tuple[int, int]] = []
-    out = edited(dataset(), lambda wb: at.append(cell(wb, "Groups", "P1/G2", "parent", "P1/G1")))
+    out = edited(dataset(), lambda wb: at.append(cell(wb, "Groups", "P1/G2", "level", "P1/G1")))
     row, col = at[0]
-    assert messages(out) == [f'Groups!R{row}C{col} [parent]: unknown code "P1/G1"']
+    assert messages(out) == [f'Groups!R{row}C{col} [level]: unknown code "P1/G1"']
 
 
 def test_an_option_that_is_not_optional_is_refused() -> None:
@@ -260,21 +280,23 @@ def test_an_option_that_is_not_optional_is_refused() -> None:
 
 
 def test_an_option_at_another_level_is_refused() -> None:
-    ds = dataset(references=(*dataset().references, module("M5", level="L5", optional=True)))
+    ds = dataset(references=(*dataset().references, module("M5", level="P5-L5", optional=True)))
     at: list[tuple[int, int]] = []
     out = edited(ds, lambda wb: at.append(cell(wb, "Groups", "P1/G2", "options", "M5")))
     row, col = at[0]
     assert messages(out) == [
-        f'Groups!R{row}C{col} [options]: module "M5" is at level "L5", the group is at level "L6"'
+        f'Groups!R{row}C{col} [options]: module "M5" is at level "P5-L5", '
+        'the group is at level "P1-L6"'
     ]
 
 
-def test_an_option_not_offered_to_the_programme_is_refused() -> None:
+def test_an_option_of_another_programmes_level_is_refused() -> None:
     at: list[tuple[int, int]] = []
     out = edited(dataset(), lambda wb: at.append(cell(wb, "Groups", "P2/G1", "options", "M2")))
     row, col = at[0]
     assert messages(out) == [
-        f'Groups!R{row}C{col} [options]: module "M2" is not offered to programme "P2"'
+        f'Groups!R{row}C{col} [options]: module "M2" is at level "P1-L6", '
+        'the group is at level "P2-L6"'
     ]
 
 

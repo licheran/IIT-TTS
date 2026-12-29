@@ -9,8 +9,9 @@ Read [Basics](../basics.md) first if you have not: it explains codes, lists, bla
 A dataset is one of two kinds. A **configured** dataset (workbook format version 2) holds only the configuration: the program works out the sessions and the solver places them. A **hand-made** dataset (format version 1, such as the L6 sample) holds the sessions themselves, typed or imported. The two kinds are told apart by their Activities: a hand-made dataset's activities are typed in; a configured dataset has none to type.
 
 ```
-Universities ──► Levels ──► Programmes ──► Groups                      who attends
-    (optional)                              (exclusive; list their optional Modules)
+Universities ──► Programmes ──► Levels ──► Groups                      who attends
+                                  │        (exclusive; list their optional Modules)
+                                  └──────► Modules                     what a level teaches
 
 Teachers  (list the Modules they teach)                                who teaches (exclusive)
 
@@ -25,7 +26,7 @@ SessionTypes ──► Session ◄── Modules ──(solver)──► Activit
 Availability, Constraints                                              rules
 ```
 
-- An arrow `A ──► B` means "each B has a parent A" or "B uses A": a level belongs to a university, a programme to a level, a group to a programme, a building to a campus, a room to a building, a Session row joins a module to a session type.
+- An arrow `A ──► B` means "each B has a parent A" or "B uses A": a programme belongs to a university, a level to a programme, a group to a level, a building to a campus, a room to a building, a Session row joins a module to a session type.
 - **Exclusive** resources (groups, teachers, rooms) can be in only one session at a time. The rest only group things.
 - Other tables refer to a row by its **code**. A reference to a code that does not exist is an error.
 - In a configured dataset the **Activities** are the solver's output, not something you fill in: see [Activities](Activities.md).
@@ -38,17 +39,17 @@ Availability, Constraints                                              rules
 | Days | The days of the week | [Days](Days.md) |
 | Periods | The time slots of a day, and breaks | [Periods](Periods.md) |
 | Start patterns (`StartPatterns`) | When a session of a given length may start | [StartPatterns](StartPatterns.md) |
-| Universities | Awarding universities | [Universities](Universities.md) |
-| Levels | Academic levels | [Levels](Levels.md) |
-| Programmes | Degree programmes | [Programmes](Programmes.md) |
-| Groups | Student groups and their optional modules | [Groups](Groups.md) |
-| Teachers | Teachers and the modules they teach | [Teachers](Teachers.md) |
 | Campuses | Campuses | [Campuses](Campuses.md) |
 | Buildings | Buildings | [Buildings](Buildings.md) |
 | Rooms | Rooms, their size and type | [Rooms](Rooms.md) |
-| Session types (`SessionTypes`) | The kinds of session and their settings | [SessionTypes](SessionTypes.md) |
+| Universities | Awarding universities | [Universities](Universities.md) |
+| Programmes | Degree programmes | [Programmes](Programmes.md) |
+| Levels | Academic levels | [Levels](Levels.md) |
 | Modules | The courses, their level and whether they are optional | [Modules](Modules.md) |
+| Groups | Student groups and their optional modules | [Groups](Groups.md) |
+| Session types (`SessionTypes`) | The kinds of session and their settings | [SessionTypes](SessionTypes.md) |
 | Session | How each module holds each kind of session | [Session](Session.md) |
+| Teachers | Teachers and the modules they teach | [Teachers](Teachers.md) |
 | Availability | When a resource cannot or should not be used | [Availability](Availability.md) |
 | Constraints | Your rules | [Constraints](Constraints.md) |
 
@@ -65,17 +66,17 @@ These belong to format version 1. A configured dataset has none of them: its ses
 | Pins | Activities you fixed in time or place | [Pins](Pins.md) |
 | Assignments | A run's result (export only) | [Assignments](Assignments.md) |
 
-A hand-made dataset's Groups, Teachers and Modules tables have fewer columns than the pages show (no `options`, `modules`, `level`, `programmes` or `optional`): each of those pages says so.
+A hand-made dataset's Groups, Teachers and Modules tables have fewer columns than the pages show (no `options`, `modules`, `level` or `optional`): each of those pages says so.
 
 The name in brackets is the sheet name in an Excel or CSV file. In the app the tabs show the friendlier name.
 
 ## A sensible order to fill them in
 
 1. **Days, Periods, Start patterns**: the shape of the week.
-2. **Universities, Levels, Programmes**, **Campuses, Buildings, Rooms**: the institute and its places.
-3. **Session types**: the kinds of session you hold.
-4. **Modules**, each with its level and whether it is optional, and then the **Session** table: one row for each session type a module has.
-5. **Groups** with their optional modules, and **Teachers** with the modules they teach.
+2. **Campuses, Buildings, Rooms**: the places.
+3. **Universities, Programmes, Levels**, then **Modules** and **Groups**: the academic structure.
+4. **Session types** and the **Session** table: the kinds of session, and one row for each session type a module has.
+5. **Teachers** with the modules they teach.
 6. **Availability** and **Constraints** when you need them.
 7. Run the solver. The sessions appear in the Activities view, where you can correct them.
 

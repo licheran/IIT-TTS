@@ -13,7 +13,12 @@ ROOM = "Room"
 
 RESOURCE_TYPES: tuple[ResourceType, ...] = (
     ResourceType(code=UNIVERSITY, exclusive=False),
-    ResourceType(code=LEVEL, exclusive=False),
+    ResourceType(
+        code=LEVEL,
+        exclusive=False,
+        # The level within its programme, for example `L6` (format version 2).
+        attribute_schema=(AttributeDef(name="level", kind="str"),),
+    ),
     ResourceType(code=PROGRAMME, exclusive=False),
     ResourceType(
         code=STUDENT_GROUP,

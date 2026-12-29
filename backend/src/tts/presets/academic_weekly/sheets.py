@@ -292,11 +292,37 @@ SHEETS: tuple[SheetDef, ...] = (
 )
 
 
+def _v2_programmes() -> SheetDef:
+    return _entity(
+        PROGRAMMES,
+        types.PROGRAMME,
+        _c("university", "parent", required=True, refs=(UNIVERSITIES,)),
+        label="Programmes",
+    )
+
+
+# A level belongs to one programme, so it is named by the pair and has no `code` column
+# (ADR-0007, Amendment 3).
+_V2_LEVELS = SheetDef(
+    name=LEVELS,
+    target="resource",
+    resource_type=types.LEVEL,
+    label="Levels",
+    key_from=("programme", "level"),
+    columns=(
+        _c("programme", "parent", required=True, refs=(PROGRAMMES,)),
+        _c("level", "attr:level", required=True),
+        _c("name"),
+        _c("tags", kind="pairs"),
+    ),
+)
+
+
 def _v2_groups() -> SheetDef:
     return _entity(
         GROUPS,
         types.STUDENT_GROUP,
-        _c("parent", required=True, refs=(PROGRAMMES,)),
+        _c("level", "parent", required=True, refs=(LEVELS,)),
         _c("size", "capacity", kind="int", minimum=0),
         _c("options", "attr:options", kind="list", refs=(MODULES,)),
         label="Groups",
@@ -343,7 +369,6 @@ _V2_MODULES = SheetDef(
         _c("code", required=True),
         _c("name"),
         _c("level", "attr:level", required=True, refs=(LEVELS,)),
-        _c("programmes", "attr:programmes", kind="list", refs=(PROGRAMMES,)),
         _c("optional", "attr:optional", kind="bool", default=False),
         _c("tags", kind="pairs"),
     ),
@@ -373,14 +398,17 @@ _V2_SESSION = SheetDef(
 def _v2_sheets() -> tuple[SheetDef, ...]:
     """The sheets of format version 2, in the order of spec 03 section 2a."""
     by_name = {s.name: s for s in SHEETS}
+    by_name[PROGRAMMES] = _v2_programmes()
+    by_name[LEVELS] = _V2_LEVELS
     by_name[GROUPS] = _v2_groups()
     by_name[TEACHERS] = _v2_teachers()
     by_name[MODULES] = _V2_MODULES
     by_name[SESSION_TYPES] = _V2_SESSION_TYPES
     by_name[SESSION] = _V2_SESSION
+    # The order the tables can be filled in: a sheet refers only to itself or to earlier ones.
     order = (
-        "_meta", "Days", "Periods", "StartPatterns", UNIVERSITIES, LEVELS, PROGRAMMES, GROUPS,
-        TEACHERS, CAMPUSES, BUILDINGS, ROOMS, SESSION_TYPES, MODULES, SESSION, "Availability",
+        "_meta", "Days", "Periods", "StartPatterns", CAMPUSES, BUILDINGS, ROOMS, UNIVERSITIES,
+        PROGRAMMES, LEVELS, MODULES, GROUPS, SESSION_TYPES, SESSION, TEACHERS, "Availability",
         "Constraints",
     )  # fmt: skip
     return tuple(by_name[name] for name in order)
